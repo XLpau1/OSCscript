@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OSCscript Config Editor</title>
+    <style>
+        :root { --bg:#0d1117; --sidebar:#161b22; --border:#21262d; --accent:#3d7cf4; --text:#c9d1d9; --muted:#8b949e; --input-bg:#0d1117; --input-border:#30363d; --hover:#21262d; --green:#238636; --orange:#d29922; --purple:#8957e5; --card:#1a2130; }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; display:flex; height:100vh; overflow:hidden; }
+        .sidebar { width:230px; background:var(--sidebar); border-right:1px solid var(--border); display:flex; flex-direction:column; }
+        .sidebar-header { padding:16px 16px 12px; border-bottom:1px solid var(--border); }
+        .sidebar-header select { width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--input-border); background:var(--input-bg); color:var(--text); font-size:13px; cursor:pointer; outline:none; }
+        .sidebar-header select:focus { border-color:var(--accent); }
+        .sidebar-nav { flex:1; overflow-y:auto; padding:12px; }
+        .sidebar-nav h2 { font-size:11px; font-weight:600; color:var(--muted); margin:14px 0 6px 4px; text-transform:uppercase; letter-spacing:0.5px; }
+        .sidebar-nav a { display:block; padding:7px 10px; color:var(--text); text-decoration:none; border-radius:6px; margin-bottom:1px; font-size:12px; transition:background 0.15s; cursor:pointer; }
+        .sidebar-nav a:hover { background:var(--hover); }
+        .sidebar-nav a.active { background:#30363d; color:#f0f6fc; }
+        .sidebar-nav a.pro-only { border-left:2px solid #e8d5a0; padding-left:8px; }
+        .sidebar-status { padding:10px 16px; border-top:1px solid var(--border); font-size:11px; color:var(--muted); }
+        .sidebar-status .ok { color:#3fb950; }
+        .sidebar-status .missing { color:#f85149; }
+
+        .main-content { flex:1; overflow-y:auto; padding:20px 28px; }
+        .section { display:none; }
+        .section.active { display:block; }
+        .section h3 { font-size:18px; font-weight:600; color:#f0f6fc; margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+        .section-desc { font-size:12px; color:var(--muted); margin-bottom:12px; line-height:1.5; }
+
+        .param-group { background:var(--sidebar); border-radius:12px; padding:14px 16px; margin-bottom:12px; }
+        .param-group h4 { font-size:13px; font-weight:600; color:var(--muted); margin-bottom:10px; }
+        .param-row { display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--border); }
+        .param-row:last-child { border-bottom:none; }
+        .param-label { width:160px; font-size:12px; color:#a0b0d0; flex-shrink:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .param-input { display:flex; gap:8px; align-items:center; width:220px; flex-shrink:0; }
+        .param-input input, .param-input select { background:var(--input-bg); border:1px solid var(--input-border); border-radius:6px; padding:5px 8px; color:var(--text); font-size:12px; outline:none; }
+        .param-input input:focus, .param-input select:focus { border-color:var(--accent); }
+        .param-input input[type="color"] { width:36px; height:26px; padding:0; cursor:pointer; }
+        .param-input input[type="number"] { width:70px; }
+        .param-input input[type="text"] { width:150px; }
+        .param-desc { flex:1; font-size:11px; color:#5c6572; line-height:1.4; min-width:0; }
+
+        .editor-toolbar { padding:8px 12px; background:var(--card); border-radius:10px 10px 0 0; border:1px solid var(--input-border); border-bottom:none; display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
+        .editor-toolbar select, .editor-toolbar button { background:#2c3445; border:1px solid #3a4458; color:var(--text); padding:4px 8px; border-radius:5px; cursor:pointer; font-size:11px; }
+        .editor-toolbar button:hover { background:var(--accent); border-color:var(--accent); }
+        .toolbar-sep { width:1px; height:20px; background:#3a4458; margin:0 3px; }
+        .editor-container { border:1px solid var(--input-border); border-radius:0 0 10px 10px; overflow:hidden; }
+        .editor-preview-header { display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:#151c28; border-bottom:1px solid var(--input-border); font-size:11px; color:#8a97ae; }
+        .editor-status { font-size:10px; color:#3fb950; }
+        .editor-status.unsaved { color:#eab308; }
+        .editor-wrapper { position:relative; }
+        .code-editor { width:100%; min-height:400px; background:var(--input-bg); color:var(--text); font-family:'SF Mono',Monaco,'Cascadia Code',monospace; font-size:12px; line-height:1.6; padding:12px 14px; border:none; outline:none; resize:vertical; tab-size:2; }
+        .help-editor-area { min-height:400px; background:var(--input-bg); padding:24px 32px; color:var(--text); font-family:inherit; font-size:14px; line-height:1.6; outline:none; border-radius:0 0 10px 10px; }
+        .help-editor-area h1 { font-size:32px; font-weight:700; margin-bottom:6px; color:#f0f6fc; }
+        .help-editor-area h1 span { background:linear-gradient(135deg,#3d7cf4,#9f7aea); padding:2px 14px; border-radius:18px; font-size:15px; color:#fff; }
+        .help-editor-area h2 { font-size:22px; font-weight:600; margin:32px 0 18px; color:#f0f6fc; }
+        .help-editor-area h3 { font-size:17px; font-weight:600; color:#f0f6fc; margin-bottom:10px; }
+        .help-editor-area p, .help-editor-area li { font-size:14px; line-height:1.6; color:var(--muted); }
+        .help-editor-area.fullscreen { position:fixed; top:0; left:0; right:0; bottom:0; z-index:9999; min-height:100vh; background:var(--input-bg); padding:36px; }
+        .help-editor-area .log-entry { background:var(--sidebar); border-radius:12px; padding:18px 20px; margin-bottom:14px; border:1px solid var(--border); }
+        .help-editor-area .log-header { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+        .help-editor-area .log-version { font-weight:700; font-size:16px; color:#f0f6fc; }
+        .help-editor-area .log-date { font-size:13px; color:var(--muted); }
+        .help-editor-area .log-badge { font-size:11px; font-weight:600; padding:1px 8px; border-radius:12px; }
+        .help-editor-area .log-badge.new { background:var(--accent); color:#fff; }
+        .help-editor-area .log-list { margin:0; padding-left:18px; }
+        .help-editor-area .log-list li { font-size:14px; line-height:1.7; color:var(--muted); }
+        .help-editor-area .step-list { display:grid; grid-template-columns:repeat(2,1fr); gap:18px; margin-bottom:20px; }
+        .help-editor-area .step-card { background:var(--sidebar); border-radius:18px; padding:22px; border:1px solid var(--border); }
+        .help-editor-area .compare-table { width:100%; border-collapse:collapse; margin:22px 0 30px; background:var(--input-bg); border-radius:16px; overflow:hidden; border:1px solid var(--border); }
+        .help-editor-area .compare-table th, .help-editor-area .compare-table td { padding:14px 18px; text-align:center; border-bottom:1px solid var(--border); }
+        .help-editor-area .compare-table th { background:var(--sidebar); font-weight:600; color:#f0f6fc; font-size:14px; }
+        .help-editor-area .compare-table td { font-size:13px; color:var(--muted); }
+        .help-editor-area .yes { color:#3fb950; font-weight:bold; }
+        .help-editor-area .no { color:#f85149; }
+        .help-editor-area blockquote { border-left:4px solid var(--accent); padding-left:14px; margin:12px 0; color:var(--muted); }
+        .help-editor-area pre { background:var(--sidebar); border-radius:6px; padding:14px; color:var(--text); overflow-x:auto; }
+        .help-editor-area a { color:#58a6ff; }
+
+        .actions { display:flex; gap:10px; justify-content:flex-end; margin-top:20px; position:sticky; bottom:8px; }
+        .btn { padding:8px 18px; border-radius:7px; border:none; font-size:12px; font-weight:500; cursor:pointer; transition:all 0.15s; }
+        .btn.green { background:var(--green); color:#fff; }
+        .btn.green:hover { background:#2ea043; }
+        .btn.orange { background:var(--orange); color:#fff; }
+        .btn.orange:hover { background:#e3b341; }
+        .btn.purple { background:var(--purple); color:#fff; }
+        .btn.purple:hover { background:#9e69d5; }
+        .btn.red { background:#c01616; color:#fff; }
+        .btn.red:hover { background:#da3633; }
+
+        .theme-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+        .theme-card { background:var(--input-bg); border:1px solid var(--input-border); border-radius:6px; padding:10px; cursor:pointer; transition:border-color 0.15s; }
+        .theme-card:hover { border-color:var(--accent); }
+        .theme-card.active { border-color:var(--accent); }
+        .theme-preview { display:flex; gap:3px; margin-bottom:6px; }
+        .theme-preview span { flex:1; height:16px; border-radius:3px; }
+        .theme-detail { margin-top:8px; display:none; padding-top:8px; border-top:1px solid var(--border); }
+        .theme-card.active .theme-detail { display:block; }
+
+        .preview-modal { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.85); z-index:10000; display:none; align-items:center; justify-content:center; padding:30px; }
+        .preview-modal.show { display:flex; }
+        .preview-content { max-width:850px; width:100%; max-height:85vh; overflow-y:auto; background:var(--sidebar); border-radius:20px; padding:32px; position:relative; }
+        .preview-close { position:absolute; top:12px; right:16px; background:#2c3445; border:none; color:var(--text); width:30px; height:30px; border-radius:50%; cursor:pointer; font-size:15px; }
+
+        @keyframes slideIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+        .toast { position:fixed; bottom:70px; right:16px; padding:10px 18px; border-radius:6px; color:#fff; font-size:12px; z-index:10001; animation:slideIn 0.3s ease-out; }
+    </style>
+</head>
+<body>
+<div class="sidebar">
+    <div class="sidebar-header">
+        <select id="versionSelect">
+            <option value="free">Free 版</option>
+            <option value="basic">Basic 版</option>
+            <option value="pro" selected>Pro 版</option>
+        </select>
+    </div>
+    <div class="sidebar-nav">
+        <h2>外观样式 (index.html / common.css)</h2>
+        <a href="#" data-section="sec-panel">面板框架</a>
+        <a href="#" data-section="sec-title">标题 / 等级标 / 版本号</a>
+        <a href="#" data-section="sec-card">卡片 / Logo / 光晕</a>
+        <a href="#" data-section="sec-device">设备列表</a>
+        <a href="#" data-section="sec-btn">按钮样式</a>
+        <a href="#" data-section="sec-config-panel">配置面板</a>
+        <a href="#" data-section="sec-success">成功提示区</a>
+        <a href="#" data-section="sec-footer">页脚 / LED / 图标</a>
+        <a href="#" data-section="sec-modal">弹窗 / 右键菜单</a>
+
+        <h2>版本专属</h2>
+        <a href="#" data-section="sec-pro-themes" class="pro-only">Pro 主题颜色</a>
+        <a href="#" data-section="sec-device-params">转发器 / 后端参数</a>
+        <a href="#" data-section="sec-text">文本内容</a>
+
+        <h2>源码编辑</h2>
+        <a href="#" data-section="sec-code-common">common.css</a>
+        <a href="#" data-section="sec-code-core">core.js</a>
+        <a href="#" data-section="sec-code-device-list">device-list.js</a>
+        <a href="#" data-section="sec-code-dm">device-manager.js</a>
+        <a href="#" data-section="sec-code-config-panel">config-panel.js</a>
+        <a href="#" data-section="sec-code-header">header-card.js</a>
+        <a href="#" data-section="sec-code-success">success-container.js</a>
+
+        <h2>帮助文档</h2>
+        <a href="#" data-section="sec-help">帮助编辑器</a>
+    </div>
+    <div class="sidebar-status" id="sidebarStatus">选择版本以加载配置...</div>
+</div>
+
+<div class="main-content">
+<!-- ========== 面板框架 ========== -->
+<div id="sec-panel" class="section active">
+    <h3>面板框架</h3>
+    <p class="section-desc">控制 index.html 中 .panel 容器的大小和间距，以及 common.css 中的全局 CSS 变量配色。</p>
+    <div class="param-group">
+        <h4>面板容器 (index.html — .panel)</h4>
+        <div class="param-row"><span class="param-label">面板宽度 panelWidth</span><span class="param-input"><input type="text" data-param="panelWidth" data-file="index.html" value="454px"></span><span class="param-desc">.panel 容器的 width 属性，决定整个界面的宽度</span></div>
+        <div class="param-row"><span class="param-label">面板圆角 panelRadius</span><span class="param-input"><input type="text" data-param="panelRadius" data-file="index.html" value="26px"></span><span class="param-desc">.panel 的 border-radius，控制外框的四角弧度</span></div>
+        <div class="param-row"><span class="param-label">面板内边距 panelPadding</span><span class="param-input"><input type="text" data-param="panelPadding" data-file="index.html" value="36px 14px 28px 14px"></span><span class="param-desc">.panel 的 padding，控制内容与边框的距离</span></div>
+        <div class="param-row"><span class="param-label">面板间距 flexGap</span><span class="param-input"><input type="text" data-param="flexGap" data-file="index.html" value="24px"></span><span class="param-desc">.panel 内部 flex 布局的 gap 值</span></div>
+    </div>
+    <div class="param-group">
+        <h4>CSS 变量 — 全局配色 (common.css — :root)</h4>
+        <div class="param-row"><span class="param-label">面板背景 --panel-bg</span><span class="param-input"><input type="color" data-param="panelBg" data-file="common.css" value="#1a2130"></span><span class="param-desc">主面板背景色，贯穿整个界面</span></div>
+        <div class="param-row"><span class="param-label">卡片背景 --card-bg</span><span class="param-input"><input type="color" data-param="cardBg" data-file="common.css" value="#151c28"></span><span class="param-desc">.card 容器的背景色，用于信息卡片</span></div>
+        <div class="param-row"><span class="param-label">面板背景 --config-bg</span><span class="param-input"><input type="color" data-param="configBg" data-file="common.css" value="#191f2c"></span><span class="param-desc">配置面板区域的背景色</span></div>
+        <div class="param-row"><span class="param-label">边框颜色 --card-border</span><span class="param-input"><input type="color" data-param="cardBorder" data-file="common.css" value="#3a4458"></span><span class="param-desc">卡片和面板的边框颜色</span></div>
+        <div class="param-row"><span class="param-label">次要文字 --text-muted</span><span class="param-input"><input type="color" data-param="textMuted" data-file="common.css" value="#8a97ae"></span><span class="param-desc">辅助/弱化文字颜色，如标签、IP地址</span></div>
+    </div>
+</div>
+
+<!-- ========== 标题 / 等级标 / 版本号 ========== -->
+<div id="sec-title" class="section">
+    <h3>标题 / 等级标 / 版本号</h3>
+    <p class="section-desc">标题样式位于 common.css 的 .title 类；等级标显示 Free/Basic/Pro 等级；版本号 vX.X.X 位于 index.html。</p>
+    <div class="param-group">
+        <h4>主标题 (common.css — .title)</h4>
+        <div class="param-row"><span class="param-label">标题字号 titleFontSize</span><span class="param-input"><input type="text" data-param="titleFontSize" data-file="common.css" value="34px"></span><span class="param-desc">"OSCscript" 主标题的字体大小</span></div>
+        <div class="param-row"><span class="param-label">标题字重 titleFontWeight</span><span class="param-input"><input type="text" data-param="titleFontWeight" data-file="common.css" value="700"></span><span class="param-desc">主标题粗细，700=加粗，400=正常</span></div>
+        <div class="param-row"><span class="param-label">标题颜色 titleColor</span><span class="param-input"><input type="color" data-param="titleColor" data-file="common.css" value="#f0f4fc"></span><span class="param-desc">主标题文字颜色</span></div>
+        <div class="param-row"><span class="param-label">标题字间距 titleLetterSpacing</span><span class="param-input"><input type="text" data-param="titleLetterSpacing" data-file="common.css" value="-2px"></span><span class="param-desc">主标题字符间距，负值让字符更紧凑</span></div>
+    </div>
+    <div class="param-group">
+        <h4>Pro 版专属标题 (common.css — .pro-title)</h4>
+        <div class="param-row"><span class="param-label">Pro 标题字号 proTitleFontSize</span><span class="param-input"><input type="text" data-param="proTitleFontSize" data-file="common.css" value="42px"></span><span class="param-desc">Pro 版本比普通版更大的标题字号</span></div>
+        <div class="param-row"><span class="param-label">Pro 标题渐变 proTitleGradient</span><span class="param-input"><input type="text" data-param="proTitleGradient" data-file="common.css" value="linear-gradient(135deg,#f0e0c0,#f0c080,#e8d5a0)"></span><span class="param-desc">Pro 版标题的 background 渐变色（使用 background-clip:text）</span></div>
+        <div class="param-row"><span class="param-label">Pro 标题动画周期(s) proTitleAnimDuration</span><span class="param-input"><input type="text" data-param="proTitleAnimDuration" data-file="common.css" value="4"></span><span class="param-desc">slowFlow 动画循环一圈的秒数</span></div>
+    </div>
+    <div class="param-group">
+        <h4>等级标 (common.css — .level-* badge)</h4>
+        <div class="param-row"><span class="param-label">Free 背景色 levelFreeBg</span><span class="param-input"><input type="color" data-param="levelFreeBg" data-file="common.css" value="#253548"></span><span class="param-desc">Free 等级徽章背景色</span></div>
+        <div class="param-row"><span class="param-label">Free 文字色 levelFreeText</span><span class="param-input"><input type="color" data-param="levelFreeText" data-file="common.css" value="#6a9bc0"></span><span class="param-desc">Free 等级徽章文字颜色</span></div>
+        <div class="param-row"><span class="param-label">Basic 背景色 levelBasicBg</span><span class="param-input"><input type="color" data-param="levelBasicBg" data-file="common.css" value="#2a404e"></span><span class="param-desc">Basic 等级徽章背景色</span></div>
+        <div class="param-row"><span class="param-label">Basic 文字色 levelBasicText</span><span class="param-input"><input type="color" data-param="levelBasicText" data-file="common.css" value="#80c0e0"></span><span class="param-desc">Basic 等级徽章文字颜色</span></div>
+        <div class="param-row"><span class="param-label">Pro 背景色 levelProBg</span><span class="param-input"><input type="color" data-param="levelProBg" data-file="common.css" value="#4e2e3a"></span><span class="param-desc">Pro 等级徽章背景色</span></div>
+        <div class="param-row"><span class="param-label">Pro 文字色 levelProText</span><span class="param-input"><input type="color" data-param="levelProText" data-file="common.css" value="#f0a0b0"></span><span class="param-desc">Pro 等级徽章文字颜色</span></div>
+    </div>
+    <div class="param-group">
+        <h4>Pro Ultimate 等级标 (common.css — .level-pro-ultimate)</h4>
+        <div class="param-row"><span class="param-label">终极版字号 proUltimateFontSize</span><span class="param-input"><input type="text" data-param="proUltimateFontSize" data-file="common.css" value="11px"></span><span class="param-desc">Pro Ultimate 等级标字体大小</span></div>
+        <div class="param-row"><span class="param-label">终极版渐变 proUltimateGradient</span><span class="param-input"><input type="text" data-param="proUltimateGradient" data-file="common.css" value="linear-gradient(135deg,#ffd700,#ff8c00,#ffd700,#ffec8b,#ffd700)"></span><span class="param-desc">Pro Ultimate 等级标 background-image 渐变色</span></div>
+        <div class="param-row"><span class="param-label">终极版动画周期(s) proUltimateAnimDuration</span><span class="param-input"><input type="text" data-param="proUltimateAnimDuration" data-file="common.css" value="3"></span><span class="param-desc">Pro Ultimate 徽章 slowFlow 动画速度</span></div>
+    </div>
+    <div class="param-group">
+        <h4>版本号 (index.html — .version)</h4>
+        <div class="param-row"><span class="param-label">版本文字 versionText</span><span class="param-input"><input type="text" data-param="versionText" data-file="index.html" value="v2.0.0"></span><span class="param-desc">版本号显示文字，位于左下角标签</span></div>
+        <div class="param-row"><span class="param-label">版本文字色 versionColor</span><span class="param-input"><input type="color" data-param="versionColor" data-file="common.css" value="#8a97ae"></span><span class="param-desc">.version 文字颜色</span></div>
+        <div class="param-row"><span class="param-label">版本背景色 versionBg</span><span class="param-input"><input type="color" data-param="versionBg" data-file="common.css" value="#1a2435"></span><span class="param-desc">.version 背景颜色</span></div>
+        <div class="param-row"><span class="param-label">版本内边距 versionPadding</span><span class="param-input"><input type="text" data-param="versionPadding" data-file="common.css" value="2px 10px"></span><span class="param-desc">.version 标签的 padding</span></div>
+        <div class="param-row"><span class="param-label">版本圆角 versionRadius</span><span class="param-input"><input type="text" data-param="versionRadius" data-file="common.css" value="10px"></span><span class="param-desc">.version 标签的 border-radius</span></div>
+    </div>
+</div>
+
+<!-- ========== 卡片 / Logo / 光晕 ========== -->
+<div id="sec-card" class="section">
+    <h3>卡片 / Logo / 光晕</h3>
+    <p class="section-desc">卡片 .card 是系统状态信息卡；.logo-wrapper 包含旋转 Logo；.glow-* 是状态指示灯的光晕效果。</p>
+    <div class="param-group">
+        <h4>卡片容器 (common.css — .card)</h4>
+        <div class="param-row"><span class="param-label">卡片圆角 cardRadius</span><span class="param-input"><input type="text" data-param="cardRadius" data-file="common.css" value="24px"></span><span class="param-desc">.card 的 border-radius</span></div>
+        <div class="param-row"><span class="param-label">卡片内边距 cardPadding</span><span class="param-input"><input type="text" data-param="cardPadding" data-file="common.css" value="24px 24px 32px"></span><span class="param-desc">.card 的 padding</span></div>
+        <div class="param-row"><span class="param-label">卡片边框色 cardBorderColor</span><span class="param-input"><input type="color" data-param="cardBorderColor" data-file="common.css" value="#3a4458"></span><span class="param-desc">.card 的 border 颜色</span></div>
+    </div>
+    <div class="param-group">
+        <h4>卡片文字 (common.css — .card-label / .card-value)</h4>
+        <div class="param-row"><span class="param-label">标签颜色 cardLabelColor</span><span class="param-input"><input type="color" data-param="cardLabelColor" data-file="common.css" value="#8a97ae"></span><span class="param-desc">卡片中标签文字（如：CPU）的颜色</span></div>
+        <div class="param-row"><span class="param-label">标签字号 cardLabelFontSize</span><span class="param-input"><input type="text" data-param="cardLabelFontSize" data-file="common.css" value="12px"></span><span class="param-desc">卡片标签文字大小</span></div>
+        <div class="param-row"><span class="param-label">数值字号 cardValueFontSize</span><span class="param-input"><input type="text" data-param="cardValueFontSize" data-file="common.css" value="24px"></span><span class="param-desc">卡片数值文字大小（如：型号）</span></div>
+    </div>
+    <div class="param-group">
+        <h4>Logo (common.css — .logo-wrapper / .spin)</h4>
+        <div class="param-row"><span class="param-label">Logo 尺寸(px) logoSize</span><span class="param-input"><input type="text" data-param="logoSize" data-file="common.css" value="60"></span><span class="param-desc">Logo 图片的 width/height</span></div>
+        <div class="param-row"><span class="param-label">Logo 旋转速度(s) logoSpinDuration</span><span class="param-input"><input type="text" data-param="logoSpinDuration" data-file="common.css" value="4"></span><span class="param-desc">Logo 旋转动画（spin）周期</span></div>
+    </div>
+    <div class="param-group">
+        <h4>光晕效果 (common.css — .glow-*)</h4>
+        <div class="param-row"><span class="param-label">红光颜色 glowRedColor</span><span class="param-input"><input type="color" data-param="glowRedColor" data-file="common.css" value="#c01616"></span><span class="param-desc">.glow-red 光晕颜色（服务停止状态）</span></div>
+        <div class="param-row"><span class="param-label">红光尺寸(px) glowRedSize</span><span class="param-input"><input type="text" data-param="glowRedSize" data-file="common.css" value="20"></span><span class="param-desc">.glow-red box-shadow 扩散尺寸</span></div>
+        <div class="param-row"><span class="param-label">红光透明度 glowRedOpacity</span><span class="param-input"><input type="text" data-param="glowRedOpacity" data-file="common.css" value="0.5"></span><span class="param-desc">.glow-red 的 opacity 值</span></div>
+        <div class="param-row"><span class="param-label">绿光颜色 glowGreenColor</span><span class="param-input"><input type="color" data-param="glowGreenColor" data-file="common.css" value="#238636"></span><span class="param-desc">.glow-green 光晕颜色（运行状态）</span></div>
+        <div class="param-row"><span class="param-label">Pro 光颜色 glowProColor</span><span class="param-input"><input type="color" data-param="glowProColor" data-file="common.css" value="#e8d5a0"></span><span class="param-desc">.glow-pro 光晕颜色（Pro 版本专属）</span></div>
+    </div>
+    <div class="param-group">
+        <h4>呼吸动画 (common.css — breathe keyframes)</h4>
+        <div class="param-row"><span class="param-label">呼吸最大扩散(px) breatheMax</span><span class="param-input"><input type="text" data-param="breatheMax" data-file="common.css" value="30"></span><span class="param-desc">breathe 动画中光晕的最大扩散范围</span></div>
+        <div class="param-row"><span class="param-label">呼吸周期(s) breatheDuration</span><span class="param-input"><input type="text" data-param="breatheDuration" data-file="common.css" value="2"></span><span class="param-desc">breathe 动画一个循环的时间</span></div>
+        <div class="param-row"><span class="param-label">Pro 呼吸最大扩散(px) breatheProMax</span><span class="param-input"><input type="text" data-param="breatheProMax" data-file="common.css" value="40"></span><span class="param-desc">breathe-pro 动画最大扩散范围</span></div>
+        <div class="param-row"><span class="param-label">Pro 呼吸周期(s) breatheProDuration</span><span class="param-input"><input type="text" data-param="breatheProDuration" data-file="common.css" value="2.5"></span><span class="param-desc">breathe-pro 动画循环时间</span></div>
+    </div>
+    <div class="param-group">
+        <h4>心电图 (header-card.js)</h4>
+        <div class="param-row"><span class="param-label">ECG 线条色 ecgLineColor</span><span class="param-input"><input type="color" data-param="ecgLineColor" data-file="header-card.js" value="#3d7cf4"></span><span class="param-desc">心电图 SVG 线条的 stroke 颜色</span></div>
+        <div class="param-row"><span class="param-label">ECG 超时(ms) ecgTimeout</span><span class="param-input"><input type="text" data-param="ecgTimeout" data-file="header-card.js" value="3000"></span><span class="param-desc">ECG 动画在无更新后的超时时间</span></div>
+    </div>
+</div>
+
+<!-- ========== 设备列表 ========== -->
+<div id="sec-device" class="section">
+    <h3>设备列表</h3>
+    <p class="section-desc">设备列表 .dynamic 区域显示扫描到的 QLab 设备。devices.html 模板和 common.css 共同控制样式。</p>
+    <div class="param-group">
+        <h4>列表容器 (common.css — .dynamic)</h4>
+        <div class="param-row"><span class="param-label">列表背景色 deviceListBg</span><span class="param-input"><input type="color" data-param="deviceListBg" data-file="common.css" value="#1d2536"></span><span class="param-desc">.dynamic 容器背景色</span></div>
+        <div class="param-row"><span class="param-label">列表圆角 dynamicRadius</span><span class="param-input"><input type="text" data-param="dynamicRadius" data-file="common.css" value="22px"></span><span class="param-desc">.dynamic 的 border-radius</span></div>
+        <div class="param-row"><span class="param-label">行间距 rowsGap</span><span class="param-input"><input type="text" data-param="rowsGap" data-file="common.css" value="2px"></span><span class="param-desc">.device-list 中行与行之间的 gap</span></div>
+        <div class="param-row"><span class="param-label">表头边框色 headerRowBorderColor</span><span class="param-input"><input type="color" data-param="headerRowBorderColor" data-file="common.css" value="#3a4458"></span><span class="param-desc">.device-header-row 底部边框颜色</span></div>
+        <div class="param-row"><span class="param-label">行边框色 rowBorderColor</span><span class="param-input"><input type="color" data-param="rowBorderColor" data-file="common.css" value="#2a3445"></span><span class="param-desc">.device-row 底部边框颜色</span></div>
+    </div>
+    <div class="param-group">
+        <h4>设备行文字 (common.css)</h4>
+        <div class="param-row"><span class="param-label">Workspace 字号 deviceWsFontSize</span><span class="param-input"><input type="text" data-param="deviceWsFontSize" data-file="common.css" value="16px"></span><span class="param-desc">设备 workspace 名称的字体大小</span></div>
+        <div class="param-row"><span class="param-label">Workspace 字重 deviceWsWeight</span><span class="param-input"><input type="text" data-param="deviceWsWeight" data-file="common.css" value="600"></span><span class="param-desc">设备 workspace 名称的 font-weight</span></div>
+        <div class="param-row"><span class="param-label">本机标色 localBadgeColor</span><span class="param-input"><input type="color" data-param="localBadgeColor" data-file="common.css" value="#3d7cf4"></span><span class="param-desc">"本机" 标签文字颜色</span></div>
+        <div class="param-row"><span class="param-label">本机标字号 localBadgeFontSize</span><span class="param-input"><input type="text" data-param="localBadgeFontSize" data-file="common.css" value="11px"></span><span class="param-desc">"本机" 标签字号</span></div>
+        <div class="param-row"><span class="param-label">IP 字号 deviceIpFontSize</span><span class="param-input"><input type="text" data-param="deviceIpFontSize" data-file="common.css" value="12px"></span><span class="param-desc">设备 IP 地址显示的字号</span></div>
+        <div class="param-row"><span class="param-label">延迟绿色 latencyGreen</span><span class="param-input"><input type="color" data-param="latencyGreen" data-file="common.css" value="#3fb950"></span><span class="param-desc">延迟正常时的文字颜色</span></div>
+        <div class="param-row"><span class="param-label">延迟红色 latencyRed</span><span class="param-input"><input type="color" data-param="latencyRed" data-file="common.css" value="#f85149"></span><span class="param-desc">延迟过高时的文字颜色</span></div>
+    </div>
+    <div class="param-group">
+        <h4>密码输入框 (common.css — .device-password input)</h4>
+        <div class="param-row"><span class="param-label">输入框背景 pwdInputBg</span><span class="param-input"><input type="color" data-param="pwdInputBg" data-file="common.css" value="#151c28"></span><span class="param-desc">OSC 密码输入框背景色</span></div>
+        <div class="param-row"><span class="param-label">输入框边框 pwdInputBorder</span><span class="param-input"><input type="color" data-param="pwdInputBorder" data-file="common.css" value="#3a4458"></span><span class="param-desc">密码输入框 border 颜色</span></div>
+        <div class="param-row"><span class="param-label">输入框文字 pwdInputColor</span><span class="param-input"><input type="color" data-param="pwdInputColor" data-file="common.css" value="#f0f4fc"></span><span class="param-desc">密码输入框文字颜色</span></div>
+    </div>
+</div>
+
+<!-- ========== 按钮样式 ========== -->
+<div id="sec-btn" class="section">
+    <h3>按钮样式</h3>
+    <p class="section-desc">连接按钮 .action-btn 位于每行设备右侧；启动/停止按钮 .btn-primary / .btn-stop 是主操作按钮。</p>
+    <div class="param-group">
+        <h4>连接按钮 (common.css — .action-btn)</h4>
+        <div class="param-row"><span class="param-label">默认背景 connectBtnBg</span><span class="param-input"><input type="color" data-param="connectBtnBg" data-file="common.css" value="#30363d"></span><span class="param-desc">未连接状态按钮背景色</span></div>
+        <div class="param-row"><span class="param-label">已连接背景 connectedBtnBg</span><span class="param-input"><input type="color" data-param="connectedBtnBg" data-file="common.css" value="#238636"></span><span class="param-desc">已连接状态按钮背景</span></div>
+        <div class="param-row"><span class="param-label">重试背景 retryBtnBg</span><span class="param-input"><input type="color" data-param="retryBtnBg" data-file="common.css" value="#d29922"></span><span class="param-desc">重试中状态按钮背景</span></div>
+        <div class="param-row"><span class="param-label">离线背景 offlineBtnBg</span><span class="param-input"><input type="color" data-param="offlineBtnBg" data-file="common.css" value="#c01616"></span><span class="param-desc">离线状态按钮背景</span></div>
+        <div class="param-row"><span class="param-label">连接中背景 connectingBtnBg</span><span class="param-input"><input type="color" data-param="connectingBtnBg" data-file="common.css" value="#8957e5"></span><span class="param-desc">正在建立连接时的按钮背景</span></div>
+        <div class="param-row"><span class="param-label">按钮高度 actionBtnHeight</span><span class="param-input"><input type="text" data-param="actionBtnHeight" data-file="common.css" value="32px"></span><span class="param-desc">.action-btn 高度</span></div>
+        <div class="param-row"><span class="param-label">按钮圆角 actionBtnRadius</span><span class="param-input"><input type="text" data-param="actionBtnRadius" data-file="common.css" value="8px"></span><span class="param-desc">.action-btn border-radius</span></div>
+    </div>
+    <div class="param-group">
+        <h4>启动/停止按钮 (common.css — .btn-primary / .btn-stop)</h4>
+        <div class="param-row"><span class="param-label">启动按钮背景 btnPrimaryBg</span><span class="param-input"><input type="color" data-param="btnPrimaryBg" data-file="common.css" value="#567abd"></span><span class="param-desc">启动/扫描按钮背景色</span></div>
+        <div class="param-row"><span class="param-label">运行中背景 btnRunningBg</span><span class="param-input"><input type="color" data-param="btnRunningBg" data-file="common.css" value="#9e2155"></span><span class="param-desc">正在运行状态下的按钮背景</span></div>
+        <div class="param-row"><span class="param-label">停止按钮背景 btnStopBg</span><span class="param-input"><input type="color" data-param="btnStopBg" data-file="common.css" value="#c01616"></span><span class="param-desc">停止按钮背景色</span></div>
+        <div class="param-row"><span class="param-label">启动按钮高度 btnPrimaryHeight</span><span class="param-input"><input type="text" data-param="btnPrimaryHeight" data-file="common.css" value="52px"></span><span class="param-desc">.btn-primary 高度</span></div>
+        <div class="param-row"><span class="param-label">启动按钮圆角 btnPrimaryRadius</span><span class="param-input"><input type="text" data-param="btnPrimaryRadius" data-file="common.css" value="20px"></span><span class="param-desc">.btn-primary border-radius</span></div>
+        <div class="param-row"><span class="param-label">停止按钮尺寸 btnStopSize</span><span class="param-input"><input type="text" data-param="btnStopSize" data-file="common.css" value="52px"></span><span class="param-desc">.btn-stop 高度（通常为正方形）</span></div>
+    </div>
+    <div class="param-group">
+        <h4>按钮动画 (common.css)</h4>
+        <div class="param-row"><span class="param-label">金属光泽周期(s) metalShineDuration</span><span class="param-input"><input type="text" data-param="metalShineDuration" data-file="common.css" value="2"></span><span class="param-desc">metalShine 动画周期</span></div>
+        <div class="param-row"><span class="param-label">按钮过渡时间(s) btnTransitionTime</span><span class="param-input"><input type="text" data-param="btnTransitionTime" data-file="common.css" value="0.3"></span><span class="param-desc">按钮状态切换的 transition 时长</span></div>
+    </div>
+</div>
+
+<!-- ========== 配置面板 ========== -->
+<div id="sec-config-panel" class="section">
+    <h3>配置面板</h3>
+    <p class="section-desc">.config-panel 是设置区域，包含下拉选择器、Web 密码输入和配置管理弹窗。</p>
+    <div class="param-group">
+        <h4>面板样式 (common.css — .config-panel)</h4>
+        <div class="param-row"><span class="param-label">面板圆角 configPanelRadius</span><span class="param-input"><input type="text" data-param="configPanelRadius" data-file="common.css" value="24px"></span><span class="param-desc">.config-panel 的 border-radius</span></div>
+        <div class="param-row"><span class="param-label">下拉框背景 selectBg</span><span class="param-input"><input type="color" data-param="selectBg" data-file="common.css" value="#0d1117"></span><span class="param-desc">下拉选择框背景色</span></div>
+        <div class="param-row"><span class="param-label">下拉框圆角 selectRadius</span><span class="param-input"><input type="text" data-param="selectRadius" data-file="common.css" value="6px"></span><span class="param-desc">下拉选择框 border-radius</span></div>
+        <div class="param-row"><span class="param-label">弹窗按钮色 modalBtnColor</span><span class="param-input"><input type="color" data-param="modalBtnColor" data-file="common.css" value="#567abd"></span><span class="param-desc">配置管理弹窗中按钮的背景色</span></div>
+        <div class="param-row"><span class="param-label">Web 密码标签色 webAuthLabelColor</span><span class="param-input"><input type="color" data-param="webAuthLabelColor" data-file="common.css" value="#8a97ae"></span><span class="param-desc">#webAuthLabel 文字颜色</span></div>
+        <div class="param-row"><span class="param-label">配置管理背景 configManagerBg</span><span class="param-input"><input type="color" data-param="configManagerBg" data-file="common.css" value="#161b22"></span><span class="param-desc">.config-manager-modal 背景色</span></div>
+        <div class="param-row"><span class="param-label">删除按钮色 deleteBtnColor</span><span class="param-input"><input type="color" data-param="deleteBtnColor" data-file="common.css" value="#c01616"></span><span class="param-desc">.delete-config-btn 背景色</span></div>
+    </div>
+</div>
+
+<!-- ========== 成功提示区 ========== -->
+<div id="sec-success" class="section">
+    <h3>成功提示区</h3>
+    <p class="section-desc">.success-container 在激活/授权成功时显示，包含标题、URL 和祝福文字。</p>
+    <div class="param-group">
+        <h4>容器 (common.css — .success-container)</h4>
+        <div class="param-row"><span class="param-label">背景色 successBg</span><span class="param-input"><input type="color" data-param="successBg" data-file="common.css" value="#1e252e"></span><span class="param-desc">.success-container 背景</span></div>
+        <div class="param-row"><span class="param-label">圆角 successRadius</span><span class="param-input"><input type="text" data-param="successRadius" data-file="common.css" value="20px"></span><span class="param-desc">.success-container border-radius</span></div>
+        <div class="param-row"><span class="param-label">展开最大高度 successMaxHeight</span><span class="param-input"><input type="text" data-param="successMaxHeight" data-file="common.css" value="800px"></span><span class="param-desc">.success-container.expanded 展开后的 max-height</span></div>
+    </div>
+    <div class="param-group">
+        <h4>文字 (success-container.js / common.css)</h4>
+        <div class="param-row"><span class="param-label">成功标题文字 successTitleText</span><span class="param-input"><input type="text" data-param="successTitleText" data-file="success-container.js"></span><span class="param-desc">激活成功后的提示标题文字</span></div>
+        <div class="param-row"><span class="param-label">标题字号 successTitleFontSize</span><span class="param-input"><input type="text" data-param="successTitleFontSize" data-file="common.css" value="16px"></span><span class="param-desc">成功标题字体大小</span></div>
+        <div class="param-row"><span class="param-label">标题字重 successTitleWeight</span><span class="param-input"><input type="text" data-param="successTitleWeight" data-file="common.css" value="600"></span><span class="param-desc">成功标题 font-weight</span></div>
+        <div class="param-row"><span class="param-label">标题颜色 successTitleColor</span><span class="param-input"><input type="color" data-param="successTitleColor" data-file="common.css" value="#3fb950"></span><span class="param-desc">成功标题文字颜色</span></div>
+        <div class="param-row"><span class="param-label">URL 绿色文字 urlGreen</span><span class="param-input"><input type="color" data-param="urlGreen" data-file="common.css" value="#3fb950"></span><span class="param-desc">URL 地址中绿色高亮部分</span></div>
+        <div class="param-row"><span class="param-label">URL 普通文字 urlTextColor</span><span class="param-input"><input type="color" data-param="urlTextColor" data-file="common.css" value="#f0f4fc"></span><span class="param-desc">URL 地址中普通文字颜色</span></div>
+        <div class="param-row"><span class="param-label">祝福文字 blessText</span><span class="param-input"><input type="text" data-param="blessText" data-file="success-container.js"></span><span class="param-desc">成功页面底部祝福语文字</span></div>
+        <div class="param-row"><span class="param-label">祝福字号 blessFontSize</span><span class="param-input"><input type="text" data-param="blessFontSize" data-file="common.css" value="26px"></span><span class="param-desc">祝福文字字体大小</span></div>
+        <div class="param-row"><span class="param-label">祝福颜色 blessColor</span><span class="param-input"><input type="color" data-param="blessColor" data-file="common.css" value="#f0f4fc"></span><span class="param-desc">祝福文字颜色</span></div>
+    </div>
+    <div class="param-group">
+        <h4>其他文字 (success-container.js)</h4>
+        <div class="param-row"><span class="param-label">默认界面标题 defaultConfigTitle</span><span class="param-input"><input type="text" data-param="defaultConfigTitle" data-file="success-container.js" value="控制界面"></span><span class="param-desc">未选择配置时 URL 前面的默认标题</span></div>
+        <div class="param-row"><span class="param-label">复制提示文字 copyToastText</span><span class="param-input"><input type="text" data-param="copyToastText" data-file="success-container.js" value="已复制"></span><span class="param-desc">点击 URL 后弹出的复制成功提示文字</span></div>
+    </div>
+    <div class="param-group">
+        <h4>徽章样式 (common.css — .badge)</h4>
+        <div class="param-row"><span class="param-label">绿色背景 badgeGreenBg</span><span class="param-input"><input type="color" data-param="badgeGreenBg" data-file="common.css" value="#1b4430"></span><span class="param-desc">正常状态徽章背景色</span></div>
+        <div class="param-row"><span class="param-label">绿色文字 badgeGreenText</span><span class="param-input"><input type="color" data-param="badgeGreenText" data-file="common.css" value="#3fb950"></span><span class="param-desc">正常状态徽章文字色</span></div>
+        <div class="param-row"><span class="param-label">红色背景 badgeRedBg</span><span class="param-input"><input type="color" data-param="badgeRedBg" data-file="common.css" value="#4a2020"></span><span class="param-desc">错误状态徽章背景色</span></div>
+        <div class="param-row"><span class="param-label">红色文字 badgeRedText</span><span class="param-input"><input type="color" data-param="badgeRedText" data-file="common.css" value="#f85149"></span><span class="param-desc">错误状态徽章文字色</span></div>
+        <div class="param-row"><span class="param-label">黄色背景 badgeYellowBg</span><span class="param-input"><input type="color" data-param="badgeYellowBg" data-file="common.css" value="#4a3820"></span><span class="param-desc">警告状态徽章背景色</span></div>
+        <div class="param-row"><span class="param-label">黄色文字 badgeYellowText</span><span class="param-input"><input type="color" data-param="badgeYellowText" data-file="common.css" value="#d29922"></span><span class="param-desc">警告状态徽章文字色</span></div>
+    </div>
+</div>
+
+<!-- ========== 页脚 / LED / 图标 ========== -->
+<div id="sec-footer" class="section">
+    <h3>页脚 / LED 指示灯 / 图标按钮 / 工具提示</h3>
+    <p class="section-desc">.footer 底部信息栏；.led-dot 状态指示灯；.icon-btn 配置/帮助等图标按钮；.tooltip-text 悬停提示。</p>
+    <div class="param-group">
+        <h4>页脚布局 (common.css — .footer)</h4>
+        <div class="param-row"><span class="param-label">页脚背景 footerBg</span><span class="param-input"><input type="color" data-param="footerBg" data-file="common.css" value="transparent"></span><span class="param-desc">页脚背景色</span></div>
+        <div class="param-row"><span class="param-label">页脚上边距 footerPaddingTop</span><span class="param-input"><input type="text" data-param="footerPaddingTop" data-file="common.css" value="16px"></span><span class="param-desc">.footer 的 padding-top</span></div>
+        <div class="param-row"><span class="param-label">右边距 gap footerGap</span><span class="param-input"><input type="text" data-param="footerGap" data-file="common.css" value="12px"></span><span class="param-desc">.footer-right 元素的 gap 间距</span></div>
+        <div class="param-row"><span class="param-label">左边距 gap footerLeftGap</span><span class="param-input"><input type="text" data-param="footerLeftGap" data-file="common.css" value="8px"></span><span class="param-desc">.footer-left 元素的 gap 间距</span></div>
+    </div>
+    <div class="param-group">
+        <h4>页脚文字 (index.html — .footer-note)</h4>
+        <div class="param-row"><span class="param-label">页脚提示文字 footerNoteText</span><span class="param-input"><input type="text" data-param="footerNoteText" data-file="index.html"></span><span class="param-desc">.footer-note div 中的提示文字（如关于 OSC 版本号）</span></div>
+        <div class="param-row"><span class="param-label">提示文字颜色 footerNoteColor</span><span class="param-input"><input type="color" data-param="footerNoteColor" data-file="common.css" value="#8a97ae"></span><span class="param-desc">.footer-note 文字颜色</span></div>
+    </div>
+    <div class="param-group">
+        <h4>LED 指示灯 (common.css — .led-dot)</h4>
+        <div class="param-row"><span class="param-label">绿灯颜色 ledGreenColor</span><span class="param-input"><input type="color" data-param="ledGreenColor" data-file="common.css" value="#3fb950"></span><span class="param-desc">.led-dot.green 颜色（正常）</span></div>
+        <div class="param-row"><span class="param-label">黄灯颜色 ledYellowColor</span><span class="param-input"><input type="color" data-param="ledYellowColor" data-file="common.css" value="#d29922"></span><span class="param-desc">.led-dot.yellow 颜色（警告）</span></div>
+        <div class="param-row"><span class="param-label">红灯颜色 ledRedColor</span><span class="param-input"><input type="color" data-param="ledRedColor" data-file="common.css" value="#f85149"></span><span class="param-desc">.led-dot.red 颜色（错误）</span></div>
+        <div class="param-row"><span class="param-label">LED 尺寸(px) ledSize</span><span class="param-input"><input type="text" data-param="ledSize" data-file="common.css" value="8"></span><span class="param-desc">LED 点的 width/height</span></div>
+        <div class="param-row"><span class="param-label">LED 发光大小(px) ledGlowSize</span><span class="param-input"><input type="text" data-param="ledGlowSize" data-file="common.css" value="8"></span><span class="param-desc">LED 点的 box-shadow 发光扩散范围</span></div>
+    </div>
+    <div class="param-group">
+        <h4>图标按钮 (common.css — .icon-btn)</h4>
+        <div class="param-row"><span class="param-label">图标颜色 iconBtnColor</span><span class="param-input"><input type="color" data-param="iconBtnColor" data-file="common.css" value="#8a97ae"></span><span class="param-desc">图标按钮内文字/图标颜色</span></div>
+        <div class="param-row"><span class="param-label">悬停背景 iconBtnHoverBg</span><span class="param-input"><input type="color" data-param="iconBtnHoverBg" data-file="common.css" value="#21262d"></span><span class="param-desc">鼠标悬停时的背景色</span></div>
+        <div class="param-row"><span class="param-label">边框色 iconBtnBorder</span><span class="param-input"><input type="color" data-param="iconBtnBorder" data-file="common.css" value="#3a4458"></span><span class="param-desc">图标按钮边框颜色</span></div>
+        <div class="param-row"><span class="param-label">尺寸(px) iconBtnSize</span><span class="param-input"><input type="text" data-param="iconBtnSize" data-file="common.css" value="38"></span><span class="param-desc">图标按钮 width/height</span></div>
+        <div class="param-row"><span class="param-label">圆角(px) iconBtnRadius</span><span class="param-input"><input type="text" data-param="iconBtnRadius" data-file="common.css" value="10"></span><span class="param-desc">图标按钮 border-radius</span></div>
+    </div>
+    <div class="param-group">
+        <h4>工具提示 (common.css — .tooltip-text)</h4>
+        <div class="param-row"><span class="param-label">提示背景 tooltipBg</span><span class="param-input"><input type="color" data-param="tooltipBg" data-file="common.css" value="#0d1117"></span><span class="param-desc">tooltip 弹窗背景色</span></div>
+        <div class="param-row"><span class="param-label">提示文字色 tooltipColor</span><span class="param-input"><input type="color" data-param="tooltipColor" data-file="common.css" value="#f0f4fc"></span><span class="param-desc">tooltip 文字颜色</span></div>
+        <div class="param-row"><span class="param-label">提示字号 tooltipFontSize</span><span class="param-input"><input type="text" data-param="tooltipFontSize" data-file="common.css" value="11px"></span><span class="param-desc">tooltip 文字大小</span></div>
+    </div>
+</div>
+
+<!-- ========== 弹窗 / 右键菜单 ========== -->
+<div id="sec-modal" class="section">
+    <h3>弹窗样式 / 右键菜单</h3>
+    <p class="section-desc">.modal-overlay/.modal-box 是密码/确认弹窗；.context-menu 是设备列表右键菜单。</p>
+    <div class="param-group">
+        <h4>遮罩 (common.css — .modal-overlay)</h4>
+        <div class="param-row"><span class="param-label">遮罩背景色 modalOverlayBg</span><span class="param-input"><input type="color" data-param="modalOverlayBg" data-file="common.css" value="#000000"></span><span class="param-desc">弹窗背后半透明遮罩颜色</span></div>
+    </div>
+    <div class="param-group">
+        <h4>弹窗框 (common.css — .modal-box)</h4>
+        <div class="param-row"><span class="param-label">弹窗背景 modalBoxBg</span><span class="param-input"><input type="color" data-param="modalBoxBg" data-file="common.css" value="#1a2130"></span><span class="param-desc">.modal-box 背景色</span></div>
+        <div class="param-row"><span class="param-label">弹窗边框色 modalBoxBorder</span><span class="param-input"><input type="color" data-param="modalBoxBorder" data-file="common.css" value="#3a4458"></span><span class="param-desc">.modal-box border 颜色</span></div>
+        <div class="param-row"><span class="param-label">弹窗圆角 modalBoxRadius</span><span class="param-input"><input type="text" data-param="modalBoxRadius" data-file="common.css" value="20px"></span><span class="param-desc">.modal-box border-radius</span></div>
+        <div class="param-row"><span class="param-label">弹窗最小宽 modalBoxMinWidth</span><span class="param-input"><input type="text" data-param="modalBoxMinWidth" data-file="common.css" value="340px"></span><span class="param-desc">.modal-box 最小宽度</span></div>
+        <div class="param-row"><span class="param-label">弹窗内边距 modalBoxPadding</span><span class="param-input"><input type="text" data-param="modalBoxPadding" data-file="common.css" value="24px"></span><span class="param-desc">.modal-box padding</span></div>
+        <div class="param-row"><span class="param-label">标题字号 modalTitleFontSize</span><span class="param-input"><input type="text" data-param="modalTitleFontSize" data-file="common.css" value="16px"></span><span class="param-desc">.modal-title 字体大小</span></div>
+        <div class="param-row"><span class="param-label">标题字重 modalTitleFontWeight</span><span class="param-input"><input type="text" data-param="modalTitleFontWeight" data-file="common.css" value="600"></span><span class="param-desc">.modal-title font-weight</span></div>
+        <div class="param-row"><span class="param-label">标题颜色 modalTitleColor</span><span class="param-input"><input type="color" data-param="modalTitleColor" data-file="common.css" value="#f0f4fc"></span><span class="param-desc">.modal-title 文字颜色</span></div>
+        <div class="param-row"><span class="param-label">关闭按钮色 modalCloseColor</span><span class="param-input"><input type="color" data-param="modalCloseColor" data-file="common.css" value="#8a97ae"></span><span class="param-desc">.modal-close 关闭图标颜色</span></div>
+        <div class="param-row"><span class="param-label">关闭按钮悬停色 modalCloseHoverColor</span><span class="param-input"><input type="color" data-param="modalCloseHoverColor" data-file="common.css" value="#f0f4fc"></span><span class="param-desc">悬停时关闭按钮颜色</span></div>
+    </div>
+    <div class="param-group">
+        <h4>右键菜单 (common.css — .context-menu)</h4>
+        <div class="param-row"><span class="param-label">菜单背景 contextMenuBg</span><span class="param-input"><input type="color" data-param="contextMenuBg" data-file="common.css" value="#161b22"></span><span class="param-desc">右键菜单背景色</span></div>
+        <div class="param-row"><span class="param-label">菜单边框 contextMenuBorder</span><span class="param-input"><input type="color" data-param="contextMenuBorder" data-file="common.css" value="#21262d"></span><span class="param-desc">右键菜单 border 颜色</span></div>
+        <div class="param-row"><span class="param-label">菜单圆角 contextMenuRadius</span><span class="param-input"><input type="text" data-param="contextMenuRadius" data-file="common.css" value="12px"></span><span class="param-desc">右键菜单 border-radius</span></div>
+        <div class="param-row"><span class="param-label">悬停背景 contextMenuHoverBg</span><span class="param-input"><input type="color" data-param="contextMenuHoverBg" data-file="common.css" value="#21262d"></span><span class="param-desc">菜单项鼠标悬停背景色</span></div>
+    </div>
+</div>
+
+<!-- ========== Pro 主题颜色 ========== -->
+<div id="sec-pro-themes" class="section">
+    <h3>Pro 主题颜色 (7 组主题)</h3>
+    <p class="section-desc">Pro 版本支持 7 套可切换主题（theme0-6），每组包含 5 个颜色变量。点击主题卡片查看/编辑各项颜色。</p>
+    <div class="theme-grid" id="themeGrid"></div>
+</div>
+
+<!-- ========== 转发器 / 后端参数 ========== -->
+<div id="sec-device-params" class="section">
+    <h3>转发器 / 后端参数</h3>
+    <p class="section-desc">device-manager.js 中转发器的端口、心跳间隔；core.js 中前端轮询间隔；launcher.js 中重启参数。</p>
+    <div class="param-group">
+        <h4>端口配置 (device-manager.js)</h4>
+        <div class="param-row"><span class="param-label">固定 Socket 端口 fixedSocketPort</span><span class="param-input"><input type="number" data-param="fixedSocketPort" data-file="device-manager.js" value="53001"></span><span class="param-desc">与 QLab 通信的 UDP socket 端口</span></div>
+        <div class="param-row"><span class="param-label">命令 Socket 端口 cmdSocketPort</span><span class="param-input"><input type="number" data-param="cmdSocketPort" data-file="device-manager.js" value="53010"></span><span class="param-desc">接收 OSC 命令的 UDP 监听端口</span></div>
+    </div>
+    <div class="param-group">
+        <h4>心跳/扫描 (device-manager.js)</h4>
+        <div class="param-row"><span class="param-label">心跳间隔(ms) heartbeatInterval</span><span class="param-input"><input type="number" data-param="heartbeatInterval" data-file="device-manager.js" value="2000"></span><span class="param-desc">向设备发送心跳请求的间隔</span></div>
+        <div class="param-row"><span class="param-label">心跳超时(ms) heartbeatTimeout</span><span class="param-input"><input type="number" data-param="heartbeatTimeout" data-file="device-manager.js" value="8000"></span><span class="param-desc">判定设备离线的心跳超时阈值</span></div>
+        <div class="param-row"><span class="param-label">Listen 间隔(ms) listenInterval</span><span class="param-input"><input type="number" data-param="listenInterval" data-file="device-manager.js" value="30000"></span><span class="param-desc">/listen 命令的发送间隔</span></div>
+        <div class="param-row"><span class="param-label">状态保存间隔(ms) saveStatusInterval</span><span class="param-input"><input type="number" data-param="saveStatusInterval" data-file="device-manager.js" value="3000"></span><span class="param-desc">定期保存设备状态的间隔</span></div>
+        <div class="param-row"><span class="param-label">扫描间隔(ms) scanInterval</span><span class="param-input"><input type="number" data-param="scanInterval" data-file="device-manager.js" value="15000"></span><span class="param-desc">定期扫描网络发现设备的间隔</span></div>
+    </div>
+    <div class="param-group">
+        <h4>虚拟机检测 (device-manager.js)</h4>
+        <div class="param-row"><span class="param-label">UDP KeepAlive 间隔(ms) udpKeepAliveInterval</span><span class="param-input"><input type="number" data-param="udpKeepAliveInterval" data-file="device-manager.js" value="0"></span><span class="param-desc">/udpKeepAlive 命令间隔（Free 版用于虚拟机检测）</span></div>
+    </div>
+    <div class="param-group">
+        <h4>自动重启 (launcher.js)</h4>
+        <div class="param-row"><span class="param-label">最大重启次数 maxForwarderRestarts</span><span class="param-input"><input type="number" data-param="maxForwarderRestarts" data-file="launcher.js" value="5"></span><span class="param-desc">Forwarder 崩溃自动重启的最大次数</span></div>
+        <div class="param-row"><span class="param-label">重启延迟(ms) forwarderRestartDelay</span><span class="param-input"><input type="number" data-param="forwarderRestartDelay" data-file="launcher.js" value="3000"></span><span class="param-desc">Forwarder 重启前等待时间</span></div>
+    </div>
+    <div class="param-group">
+        <h4>前端轮询 (core.js)</h4>
+        <div class="param-row"><span class="param-label">状态轮询间隔(ms) pollInterval</span><span class="param-input"><input type="number" data-param="pollInterval" data-file="core.js" value="3000"></span><span class="param-desc">前端调用 refreshStatus 的间隔</span></div>
+        <div class="param-row"><span class="param-label">连接超时(ms) connectTimeout</span><span class="param-input"><input type="number" data-param="connectTimeout" data-file="core.js" value="5000"></span><span class="param-desc">连接请求的超时时间</span></div>
+        <div class="param-row"><span class="param-label">设备更新间隔(ms) deviceUpdateInterval</span><span class="param-input"><input type="number" data-param="deviceUpdateInterval" data-file="core.js" value="1000"></span><span class="param-desc">设备列表 UI 刷新间隔</span></div>
+        <div class="param-row"><span class="param-label">卡片刷新间隔(ms) cardRefreshInterval</span><span class="param-input"><input type="number" data-param="cardRefreshInterval" data-file="core.js" value="2000"></span><span class="param-desc">状态卡片刷新间隔</span></div>
+        <div class="param-row"><span class="param-label">WS 重连间隔(ms) wsReconnectInterval</span><span class="param-input"><input type="number" data-param="wsReconnectInterval" data-file="core.js" value="3000"></span><span class="param-desc">WebSocket 断开后重连间隔</span></div>
+        <div class="param-row"><span class="param-label">WS 最大重连 wsMaxReconnect</span><span class="param-input"><input type="number" data-param="wsMaxReconnect" data-file="core.js" value="10"></span><span class="param-desc">WebSocket 最大重连次数</span></div>
+    </div>
+    <div class="param-group">
+        <h4>前端 JS 参数 (core.js)</h4>
+        <div class="param-row"><span class="param-label">错误滚动间隔(ms) errorScrollInterval</span><span class="param-input"><input type="number" data-param="errorScrollInterval" data-file="core.js" value="2000"></span><span class="param-desc">错误列表滚动间隔</span></div>
+        <div class="param-row"><span class="param-label">错误过期时间(ms) errorExpire</span><span class="param-input"><input type="number" data-param="errorExpire" data-file="core.js" value="30000"></span><span class="param-desc">错误记录的过期时间</span></div>
+    </div>
+</div>
+
+<!-- ========== 文本内容 ========== -->
+<div id="sec-text" class="section">
+    <h3>文本内容</h3>
+    <p class="section-desc">修改界面中各处的文字显示，包括按钮文字、提示信息和标签。</p>
+    <div class="param-group">
+        <h4>启动/停止按钮文字 (index.html)</h4>
+        <div class="param-row"><span class="param-label">启动按钮文字 launchBtnText</span><span class="param-input"><input type="text" data-param="launchBtnText" data-file="index.html" value="启动服务"></span><span class="param-desc">#launchBtn 按钮文字</span></div>
+        <div class="param-row"><span class="param-label">停止按钮文字 stopBtnText</span><span class="param-input"><input type="text" data-param="stopBtnText" data-file="index.html" value="停止"></span><span class="param-desc">#stopBtn div 文字</span></div>
+        <div class="param-row"><span class="param-label">运行中按钮文字 runningBtnText</span><span class="param-input"><input type="text" data-param="runningBtnText" data-file="index.html" value="运行中..."></span><span class="param-desc">运行中状态按钮文字</span></div>
+    </div>
+    <div class="param-group">
+        <h4>设备列表表头文字 (device-list.js)</h4>
+        <div class="param-row"><span class="param-label">在线设备标题 onlineDevicesTitle</span><span class="param-input"><input type="text" data-param="onlineDevicesTitle" data-file="device-list.js" value="在线设备"></span><span class="param-desc">设备列表上方显示的标题文字</span></div>
+        <div class="param-row"><span class="param-label">状态列标题 statusColumnTitle</span><span class="param-input"><input type="text" data-param="statusColumnTitle" data-file="device-list.js" value="状态"></span><span class="param-desc">设备列表表头中的状态列标题</span></div>
+        <div class="param-row"><span class="param-label">操作列标题 actionColumnTitle</span><span class="param-input"><input type="text" data-param="actionColumnTitle" data-file="device-list.js" value="操作"></span><span class="param-desc">表头中的操作/连接列标题</span></div>
+        <div class="param-row"><span class="param-label">无设备提示 noDeviceText</span><span class="param-input"><input type="text" data-param="noDeviceText" data-file="device-list.js" value="未发现设备"></span><span class="param-desc">未扫描到设备时显示的提示文字</span></div>
+    </div>
+    <div class="param-group">
+        <h4>配置面板文字</h4>
+        <div class="param-row"><span class="param-label">搜索按钮文字 scanBtnText</span><span class="param-input"><input type="text" data-param="scanBtnText" data-file="index.html" value="搜索设备"></span><span class="param-desc">设备扫描按钮文字</span></div>
+        <div class="param-row"><span class="param-label">Web 密码标签 webAuthLabel</span><span class="param-input"><input type="text" data-param="webAuthLabel" data-file="config-panel.js" value="Web 认证密码"></span><span class="param-desc">Web 密码输入标签文字</span></div>
+    </div>
+    <div class="param-group">
+        <h4>服务状态文字 (core.js)</h4>
+        <div class="param-row"><span class="param-label">运行中文字 serviceStatusRunning</span><span class="param-input"><input type="text" data-param="serviceStatusRunning" data-file="core.js" value="运行中"></span><span class="param-desc">OSC 服务启动后显示的状态文字</span></div>
+        <div class="param-row"><span class="param-label">已停止文字 serviceStatusStopped</span><span class="param-input"><input type="text" data-param="serviceStatusStopped" data-file="core.js" value="已停止"></span><span class="param-desc">OSC 服务停止后显示的状态文字</span></div>
+    </div>
+    <div class="param-group">
+        <h4>设备行标签文字 (device-list.js)</h4>
+        <div class="param-row"><span class="param-label">版本前缀 versionTagPrefix</span><span class="param-input"><input type="text" data-param="versionTagPrefix" data-file="device-list.js" value="v"></span><span class="param-desc">QLab 版本号前缀（如 v5.4.2）</span></div>
+        <div class="param-row"><span class="param-label">本机标签文字 localBadgeText</span><span class="param-input"><input type="text" data-param="localBadgeText" data-file="device-list.js" value="本机"></span><span class="param-desc">本机设备标识文字</span></div>
+    </div>
+</div>
+
+<!-- ========== 源码编辑区 ========== -->
+<div id="sec-code-common" class="section">
+    <h3>common.css 源码编辑器</h3>
+    <p class="section-desc">直接编辑 common.css 源代码。修改后点击"保存源码"。</p>
+    <div class="param-group"><textarea class="code-editor" id="codeEditorCommon" data-file="common.css" spellcheck="false"></textarea></div>
+</div>
+<div id="sec-code-core" class="section">
+    <h3>core.js 源码编辑器</h3>
+    <p class="section-desc">直接编辑 core.js 源代码。</p>
+    <div class="param-group"><textarea class="code-editor" id="codeEditorCore" data-file="core.js" spellcheck="false"></textarea></div>
+</div>
+<div id="sec-code-device-list" class="section">
+    <h3>device-list.js 源码编辑器</h3>
+    <p class="section-desc">直接编辑 device-list.js 源代码。</p>
+    <div class="param-group"><textarea class="code-editor" id="codeEditorDeviceList" data-file="device-list.js" spellcheck="false"></textarea></div>
+</div>
+<div id="sec-code-dm" class="section">
+    <h3>device-manager.js 源码编辑器</h3>
+    <p class="section-desc">直接编辑 device-manager.js 源代码。</p>
+    <div class="param-group"><textarea class="code-editor" id="codeEditorDM" data-file="device-manager.js" spellcheck="false"></textarea></div>
+</div>
+<div id="sec-code-config-panel" class="section">
+    <h3>config-panel.js 源码编辑器</h3>
+    <p class="section-desc">直接编辑 config-panel.js 源代码。</p>
+    <div class="param-group"><textarea class="code-editor" id="codeEditorConfig" data-file="config-panel.js" spellcheck="false"></textarea></div>
+</div>
+<div id="sec-code-header" class="section">
+    <h3>header-card.js 源码编辑器</h3>
+    <p class="section-desc">直接编辑 header-card.js 源代码。</p>
+    <div class="param-group"><textarea class="code-editor" id="codeEditorHeader" data-file="header-card.js" spellcheck="false"></textarea></div>
+</div>
+<div id="sec-code-success" class="section">
+    <h3>success-container.js 源码编辑器</h3>
+    <p class="section-desc">直接编辑 success-container.js 源代码。</p>
+    <div class="param-group"><textarea class="code-editor" id="codeEditorSuccess" data-file="success-container.js" spellcheck="false"></textarea></div>
+</div>
+
+<!-- ========== 帮助编辑器 ========== -->
+<div id="sec-help" class="section">
+    <h3>帮助文档编辑器</h3>
+    <p class="section-desc">编辑 help.html 帮助文档内容。支持富文本格式、插入更新日志、预览。</p>
+    <div class="param-group">
+        <div class="editor-toolbar">
+            <select onchange="formatDoc(this)"><option value="">段落格式</option><option value="h1">标题1</option><option value="h2">标题2</option><option value="h3">标题3</option><option value="p">正文</option></select>
+            <button onclick="execCommand('bold')">B</button><button onclick="execCommand('italic')">I</button><button onclick="execCommand('underline')">U</button>
+            <span class="toolbar-sep"></span>
+            <button onclick="execCommand('insertUnorderedList')">•</button><button onclick="execCommand('insertOrderedList')">1.</button>
+            <span class="toolbar-sep"></span>
+            <button onclick="execCommand('undo')">↩</button><button onclick="execCommand('redo')">↪</button>
+            <span class="toolbar-sep"></span>
+            <button onclick="execCommand('removeFormat')">✕</button>
+            <span class="toolbar-sep"></span>
+            <button onclick="addLogEntry()" style="background:#1d893b;border-color:#1d893b;">插入日志</button>
+            <button onclick="undoAddLog()">撤销日志</button>
+            <button onclick="previewHelp()">预览</button>
+            <button onclick="restoreHelp()">恢复</button>
+        </div>
+        <div class="editor-container">
+            <div class="editor-preview-header">
+                <span>富文本编辑区</span>
+                <span class="editor-status" id="editorStatus">等待加载...</span>
+            </div>
+            <div class="help-editor-area" id="helpEditor" contenteditable="true" spellcheck="false"></div>
+        </div>
+    </div>
+</div>
+
+<div class="preview-modal" id="previewModal">
+    <div class="preview-content" id="previewContent"></div>
+    <button class="preview-close" id="closePreview">✕</button>
+</div>
+
+<div class="actions">
+    <button class="btn green" id="saveVisualBtn">保存外观配置</button>
+    <button class="btn green" id="saveCodeBtn">保存源码</button>
+    <button class="btn purple" id="saveHelpBtn">保存帮助</button>
+    <button class="btn purple" id="restartBtn">重启 App</button>
+</div>
+</div>
+
+<script>
+const { ipcRenderer } = require('electron');
+
+let currentVersion = 'pro';
+let logHistory = [];
+let hasUnsavedHelp = false;
+let originalHelp = '';
+let fileModified = {};
+let originalParams = {};
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('versionSelect').addEventListener('change', (e) => {
+        currentVersion = e.target.value;
+        loadVersionData();
+    });
+
+    document.querySelectorAll('.sidebar a').forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            const sectionId = link.dataset.section;
+            if (!sectionId) return;
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
+            const section = document.getElementById(sectionId);
+            if (section) section.classList.add('active');
+            link.classList.add('active');
+
+            if (sectionId === 'sec-help') { loadHelpContent(); return; }
+            if (sectionId.startsWith('sec-code-')) {
+                const editorId = sectionId === 'sec-code-common' ? 'codeEditorCommon'
+                    : sectionId === 'sec-code-core' ? 'codeEditorCore'
+                    : sectionId === 'sec-code-device-list' ? 'codeEditorDeviceList'
+                    : sectionId === 'sec-code-dm' ? 'codeEditorDM'
+                    : sectionId === 'sec-code-config-panel' ? 'codeEditorConfig'
+                    : sectionId === 'sec-code-header' ? 'codeEditorHeader'
+                    : sectionId === 'sec-code-success' ? 'codeEditorSuccess'
+                    : null;
+                if (editorId) loadCodeEditor(editorId);
+            }
+            if (sectionId === 'sec-pro-themes') { loadProThemes(); }
+        });
+    });
+
+    document.getElementById('saveVisualBtn').addEventListener('click', () => {
+        const fileGroups = {};
+        document.querySelectorAll('[data-param]').forEach(input => {
+            const f = input.dataset.file;
+            const p = input.dataset.param;
+            if (!f || !p) return;
+            const curVal = input.value;
+            if (originalParams[p] === undefined || originalParams[p] !== curVal) {
+                if (!fileGroups[f]) fileGroups[f] = {};
+                fileGroups[f][p] = curVal;
+            }
+        });
+        if (Object.keys(fileGroups).length === 0) {
+            showToast('没有修改过的项目，无需保存', true);
+            return;
+        }
+        let saved = 0, failed = 0;
+        const total = Object.keys(fileGroups).length;
+        for (const [file, params] of Object.entries(fileGroups)) {
+            ipcRenderer.send('save-config', { version: currentVersion, file, params });
+            ipcRenderer.once('save-result', (event, result) => {
+                if (result.success) saved++; else failed++;
+                if (saved + failed === total && failed === 0) {
+                    Object.keys(params).forEach(k => { originalParams[k] = params[k]; });
+                }
+            });
+        }
+        setTimeout(() => {
+            showToast(failed === 0 ? `${saved} 个文件保存成功` : `${saved}/${total} 成功，${failed} 失败`, failed > 0);
+        }, 500);
+    });
+
+    document.getElementById('saveCodeBtn').addEventListener('click', () => {
+        const editors = document.querySelectorAll('.code-editor');
+        const files = [];
+        editors.forEach(ed => {
+            if (ed.value && fileModified[ed.dataset.file]) {
+                files.push({ file: ed.dataset.file, content: ed.value });
+            }
+        });
+        if (files.length === 0) { showToast('没有需要保存的源码修改', true); return; }
+        ipcRenderer.send('save-multiple', { version: currentVersion, files });
+        ipcRenderer.once('save-multiple-result', (event, results) => {
+            const ok = results.filter(r => r.success).length;
+            const fail = results.filter(r => !r.success).length;
+            showToast(`${ok} 个文件保存成功，${fail} 个失败`, fail > 0);
+            if (fail === 0) {
+                files.forEach(f => { fileModified[f.file] = false; });
+            }
+        });
+    });
+
+    document.getElementById('saveHelpBtn').addEventListener('click', saveHelpContent);
+    document.getElementById('restartBtn').addEventListener('click', () => {
+        if (confirm('确定要重启 App 吗？')) ipcRenderer.send('restart-app');
+    });
+
+    document.getElementById('closePreview').addEventListener('click', closePreview);
+    document.getElementById('previewModal').addEventListener('click', (e) => {
+        if (e.target === document.getElementById('previewModal')) closePreview();
+    });
+
+    const helpEditor = document.getElementById('helpEditor');
+    if (helpEditor) helpEditor.addEventListener('input', markHelpUnsaved);
+
+    document.querySelectorAll('.code-editor').forEach(ed => {
+        ed.addEventListener('input', () => {
+            fileModified[ed.dataset.file] = true;
+        });
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+            e.preventDefault();
+            const helpSec = document.getElementById('sec-help');
+            if (helpSec && helpSec.classList.contains('active')) {
+                saveHelpContent();
+            } else {
+                const codeSec = document.querySelector('.section.active[id^="sec-code-"]');
+                if (codeSec) {
+                    document.getElementById('saveCodeBtn').click();
+                } else {
+                    document.getElementById('saveVisualBtn').click();
+                }
+            }
+        }
+    });
+
+    ipcRenderer.on('save-result', (event, result) => {
+        if (result.success) showToast('保存成功'); else showToast('保存失败: ' + result.error, true);
+    });
+
+    ipcRenderer.on('help-file-content', (event, content) => {
+        const editor = document.getElementById('helpEditor');
+        if (!editor) return;
+        if (content && content.length > 0) {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(content, 'text/html');
+            const docPanel = doc.querySelector('.doc-panel');
+            if (docPanel) {
+                editor.innerHTML = docPanel.innerHTML;
+                originalHelp = docPanel.innerHTML;
+                setHelpStatus('已加载');
+            } else {
+                editor.innerHTML = '<p>未找到文档内容</p>';
+                setHelpStatus('解析失败');
+            }
+        } else {
+            editor.innerHTML = '<p>帮助文档为空</p>';
+            setHelpStatus('空文档');
+        }
+        hasUnsavedHelp = false;
+        document.getElementById('editorStatus').classList.remove('unsaved');
+    });
+
+    ipcRenderer.on('version-files', (event, existing) => {
+        const status = document.getElementById('sidebarStatus');
+        const missing = Object.entries(existing).filter(([k,v]) => !v).map(([k]) => k);
+        if (missing.length === 0) {
+            status.innerHTML = '<span class="ok">所有文件就绪</span>';
+        } else {
+            status.innerHTML = '<span class="missing">缺失: ' + missing.join(', ') + '</span>';
+        }
+    });
+
+    ipcRenderer.on('version-themes', (event, values) => {
+        Object.entries(values).forEach(([k, v]) => {
+            const input = document.querySelector(`[data-param="${k}"]`);
+            if (input && input.type === 'text') input.value = v;
+        });
+        if (currentVersion === 'pro') {
+            const themeGrid = document.getElementById('themeGrid');
+            if (themeGrid) {
+                let html = '';
+                for (let i = 0; i < 7; i++) {
+                    const colors = ['PanelBg','CardBg','ConfigBg','CardBorder','TextMuted'].map(v =>
+                        values[`theme${i}${v}`] || '#000'
+                    );
+                    html += `<div class="theme-card" data-theme="${i}" onclick="selectTheme(${i})">
+                        <div class="theme-preview">${colors.map(c => `<span style="background:${c}"></span>`).join('')}</div>
+                        <div style="font-size:10px;color:#8a97ae;text-align:center;">主题 ${i+1}</div>
+                        <div class="theme-detail">
+                            ${['PanelBg','CardBg','ConfigBg','CardBorder','TextMuted'].map((v,j) =>
+                                `<div class="param-row" style="padding:3px 0;border-bottom:${j<4?'1px solid var(--border)':'none'}">
+                                    <span class="param-label" style="font-size:10px;width:90px;">${['面板背景','卡片背景','配置背景','卡片边框','次要文字'][j]}</span>
+                                    <span class="param-input"><input type="color" data-param="theme${i}${v}" data-file="index.html" value="${values['theme'+i+v]||'#000'}"></span>
+                                </div>`
+                            ).join('')}
+                        </div>
+                    </div>`;
+                }
+                themeGrid.innerHTML = html;
+            }
+        }
+    });
+
+    ipcRenderer.on('all-params', (event, values) => {
+        document.querySelectorAll('[data-param]').forEach(input => {
+            const p = input.dataset.param;
+            if (!p) return;
+            if (values[p] !== undefined) {
+                if (input.type === 'color') input.value = values[p];
+                else if (input.type === 'text' || input.type === 'number' || input.tagName === 'TEXTAREA') input.value = values[p];
+            }
+            originalParams[p] = input.value;
+        });
+    });
+
+    ipcRenderer.on('file-content', (event, filename, content) => {
+        const editorMap = {
+            'common.css': 'codeEditorCommon',
+            'core.js': 'codeEditorCore',
+            'device-list.js': 'codeEditorDeviceList',
+            'device-manager.js': 'codeEditorDM',
+            'config-panel.js': 'codeEditorConfig',
+            'header-card.js': 'codeEditorHeader',
+            'success-container.js': 'codeEditorSuccess',
+        };
+        const editorId = editorMap[filename];
+        if (editorId) {
+            const ed = document.getElementById(editorId);
+            if (ed && !fileModified[filename]) ed.value = content;
+        }
+    });
+
+    loadVersionData();
+});
+
+function loadVersionData() {
+    ipcRenderer.send('get-version-files', currentVersion);
+    ipcRenderer.send('load-version-themes', currentVersion);
+    ipcRenderer.send('extract-all-params', currentVersion);
+    updateProOnlyVisibility();
+    document.getElementById('sidebarStatus').textContent = `正在加载 ${currentVersion} 版...`;
+}
+
+function updateProOnlyVisibility() {
+    document.querySelectorAll('.pro-only').forEach(el => {
+        el.style.display = currentVersion === 'pro' ? '' : 'none';
+    });
+}
+
+function loadProThemes() {
+    ipcRenderer.send('load-version-themes', currentVersion);
+}
+
+function selectTheme(index) {
+    document.querySelectorAll('.theme-card').forEach(c => c.classList.remove('active'));
+    const card = document.querySelector(`.theme-card[data-theme="${index}"]`);
+    if (card) card.classList.add('active');
+}
+
+function loadCodeEditor(editorId) {
+    const ed = document.getElementById(editorId);
+    if (!ed || ed.value) return;
+    const fileMap = {
+        'codeEditorCommon': 'common.css',
+        'codeEditorCore': 'core.js',
+        'codeEditorDeviceList': 'device-list.js',
+        'codeEditorDM': 'device-manager.js',
+        'codeEditorConfig': 'config-panel.js',
+        'codeEditorHeader': 'header-card.js',
+        'codeEditorSuccess': 'success-container.js',
+    };
+    const filename = fileMap[editorId];
+    if (filename) ipcRenderer.send('load-file-content', currentVersion, filename);
+}
+
+function showToast(msg, isError = false) {
+    const toast = document.createElement('div');
+    toast.style.cssText = `position:fixed;bottom:70px;right:16px;padding:10px 18px;border-radius:6px;background:${isError?'#c01616':'#238636'};color:#fff;font-size:12px;z-index:10001;animation:slideIn 0.3s ease-out;`;
+    toast.textContent = msg;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+}
+
+function setHelpStatus(text) {
+    const status = document.getElementById('editorStatus');
+    if (status) status.textContent = text;
+}
+
+function markHelpUnsaved() {
+    if (!hasUnsavedHelp) {
+        hasUnsavedHelp = true;
+        const status = document.getElementById('editorStatus');
+        if (status) { status.textContent = '● 有未保存的修改'; status.classList.add('unsaved'); }
+    }
+}
+
+function loadHelpContent() { ipcRenderer.send('load-help-file'); }
+
+function execCommand(cmd) {
+    const editor = document.getElementById('helpEditor');
+    if (editor) { editor.focus(); document.execCommand(cmd, false, null); markHelpUnsaved(); }
+}
+
+function formatDoc(select) {
+    const v = select.value;
+    if (v) {
+        const editor = document.getElementById('helpEditor');
+        if (editor) { editor.focus(); document.execCommand('formatBlock', false, v); markHelpUnsaved(); }
+        select.value = '';
+    }
+}
+
+function addLogEntry() {
+    const editor = document.getElementById('helpEditor');
+    if (!editor) return;
+    logHistory.push(editor.innerHTML);
+    const today = new Date();
+    const dateStr = today.getFullYear() + ' 年 ' + (today.getMonth() + 1) + ' 月';
+    const newLogHTML = `<div class="log-entry"><div class="log-header"><span class="log-version">v2.1</span><span class="log-badge new">最新</span><span class="log-date">${dateStr}</span></div><ul class="log-list"><li>新的更新内容...</li></ul></div>`;
+    editor.insertAdjacentHTML('beforeend', newLogHTML);
+    editor.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    document.querySelectorAll('.log-badge.new').forEach((b, i) => { if (i > 0) b.remove(); });
+    markHelpUnsaved();
+    setHelpStatus('● 已添加日志（未保存）');
+}
+
+function undoAddLog() {
+    const editor = document.getElementById('helpEditor');
+    if (!editor) return;
+    if (logHistory.length > 0) { editor.innerHTML = logHistory.pop(); markHelpUnsaved(); setHelpStatus('● 已撤销'); }
+    else alert('没有可撤销的操作');
+}
+
+function restoreHelp() {
+    const editor = document.getElementById('helpEditor');
+    if (!editor) return;
+    if (hasUnsavedHelp && !confirm('恢复将丢失当前所有修改，确定继续？')) return;
+    editor.innerHTML = originalHelp; logHistory = []; hasUnsavedHelp = false;
+    setHelpStatus('已恢复'); document.getElementById('editorStatus').classList.remove('unsaved');
+}
+
+function previewHelp() {
+    const editor = document.getElementById('helpEditor');
+    if (!editor) return;
+    const fullHtml = `<!DOCTYPE html><html lang="zh"><head><meta charset="UTF-8"><title>预览</title><style>${document.querySelector('style').textContent}</style></head><body style="background:#0d1117;display:flex;justify-content:center;min-height:100vh;padding:24px;"><div class="doc-panel" style="max-width:880px;width:100%;background:#161b22;border-radius:32px;padding:36px 44px;box-shadow:0 30px 40px rgba(0,0,0,0.7);border:1px solid #30363d;">${editor.innerHTML}</div></body></html>`;
+    const pc = document.getElementById('previewContent');
+    const pm = document.getElementById('previewModal');
+    if (pc) pc.innerHTML = fullHtml;
+    if (pm) pm.classList.add('show');
+}
+
+function closePreview() {
+    document.getElementById('previewModal').classList.remove('show');
+}
+
+function saveHelpContent() {
+    const editor = document.getElementById('helpEditor');
+    if (!editor) return;
+    const fullHtml = `<!DOCTYPE html><html lang="zh"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>OSCscript 帮助文档</title><style>${document.querySelector('style').textContent}</style></head><body style="background:#0d1117;display:flex;justify-content:center;min-height:100vh;padding:24px;"><div class="doc-panel" style="max-width:880px;width:100%;background:#161b22;border-radius:32px;padding:36px 44px;box-shadow:0 30px 40px rgba(0,0,0,0.7);border:1px solid #30363d;">${editor.innerHTML}</div></body></html>`;
+    ipcRenderer.send('save-help-file', fullHtml);
+    ipcRenderer.once('save-result', (event, result) => {
+        if (result.success) { hasUnsavedHelp = false; originalHelp = editor.innerHTML; logHistory = []; setHelpStatus('✓ 保存成功'); showToast('帮助文档保存成功'); }
+        else showToast('保存失败: ' + (result.error || '未知错误'), true);
+    });
+}
+</script>
+</body>
+</html>

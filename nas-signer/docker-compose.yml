@@ -1,0 +1,42 @@
+version: '3.8'
+services:
+  osc-signer:
+    image: node:20-alpine
+    container_name: osc-signer
+    restart: unless-stopped
+    volumes:
+      - ./signer.js:/app/signer.js:ro
+      - ./package.json:/app/package.json:ro
+      - ./private_key.pem:/app/private_key.pem:ro
+      - signer_backup:/app/backup
+      - signer_data:/tmp
+    working_dir: /app
+    environment:
+      - CLOUD_URL=${CLOUD_URL:-https://your-server.com}
+      - INTERNAL_TOKEN=${INTERNAL_TOKEN}
+      - POLL_INTERVAL=${POLL_INTERVAL:-300}
+      - INTEGRITY_INTERVAL=${INTEGRITY_INTERVAL:-1800}
+      - TRIAL_DAYS=${TRIAL_DAYS:-7}
+      - TZ=Asia/Shanghai
+    command: >
+      sh -c "npm install --production && node signer.js"
+    networks:
+      - signer_net
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+volumes:
+  signer_backup:
+  signer_data:
+
+networks:
+  signer_net:
+    driver: bridge

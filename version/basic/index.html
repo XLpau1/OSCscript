@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OSCscript - Basic</title>
+    <link rel="stylesheet" href="../../css/common.css">
+    <style>
+        .level-basic { background: #3d5a2e; color: #b8e0a0; }
+        .pro-only { display: none; }
+    </style>
+</head>
+<body>
+<div class="panel" id="mainPanel">
+    <div class="header">
+        <div class="title" id="mainTitle">OSCscript</div>
+        <div class="header-right">
+            <div class="version">v2.0.0</div>
+            <span class="level-badge level-basic" id="levelBadge">BASIC</span>
+        </div>
+    </div>
+
+    <div id="headerCardContainer"></div>
+    <div id="deviceListContainer"></div>
+    <div id="configContainer"></div>
+
+    <div class="actions">
+        <div class="btn-stop" id="stopBtn"><span>■</span></div>
+        <button class="btn-primary" id="launchBtn"><span>▶ 启动 OSC 服务</span></button>
+    </div>
+
+    <div class="success-container" id="successContainer"></div>
+
+    <div class="footer">
+        <div class="footer-layout">
+            <div class="footer-left">
+                <div class="icon-btn" id="helpBtn"><span>?</span><span class="tooltip-text">帮助</span></div>
+                <div class="icon-btn" id="lockBtn"><span>🔒</span><span class="tooltip-text">设置 Web 密码</span></div>
+                <div class="icon-btn" id="exportLogBtn"><span>📝</span><span class="tooltip-text">保存日志</span></div>
+                <div class="icon-btn" id="upgradeBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg><span class="tooltip-text">升级 Pro 版</span></div>
+            </div>
+            <div class="footer-right">
+                <a href="https://sos.xlpaul.top" target="_blank">SOS音频团队</a>
+                <div class="led">
+                    <span class="led-dot yellow" id="ledDot"></span>
+                    <span class="led-text" id="ledText">就绪</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="activationModal" style="display:none;">
+    <div class="modal-box">
+        <div class="modal-header">
+            <div class="modal-title">激活配置文件</div>
+            <button class="modal-close" id="activationModalClose">&times;</button>
+        </div>
+        <div style="margin-bottom:10px;font-size:12px;color:#8a97ae;" id="activationModalEncTitle"></div>
+        <div style="margin-bottom:10px;position:relative;">
+            <input type="text" id="activationCodeInput" placeholder="请输入激活码" style="width:100%;padding:8px 52px 8px 8px;border-radius:8px;border:1px solid var(--card-border,#3a4458);background:var(--card-bg,#151c28);color:#f0f4fc;font-size:13px;">
+            <button class="paste-btn" data-target="activationCodeInput" title="粘贴剪贴板内容" style="position:absolute;right:4px;top:3px;height:24px;line-height:24px;padding:0 10px;border-radius:6px;border:none;background:#567abd;color:white;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;">粘贴</button>
+        </div>
+        <div style="display:flex;gap:8px;">
+            <button id="activationSubmitBtn" style="flex:1;padding:8px;border-radius:8px;border:none;background:#567abd;color:white;font-size:13px;cursor:pointer;">提交激活</button>
+            <button id="activationExportBtn" style="padding:8px 12px;border-radius:8px;border:1px solid var(--card-border,#3a4458);background:transparent;color:#8a97ae;font-size:12px;cursor:pointer;">导出激活信息</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="upgradeModal" style="display:none;">
+    <div class="modal-box">
+        <div class="modal-header">
+            <div class="modal-title">升级到 Pro 版</div>
+            <button class="modal-close" id="upgradeModalClose">&times;</button>
+        </div>
+        <div style="margin-bottom:10px;font-size:12px;color:#8a97ae;">输入授权码升级到 Pro 版，解锁全部功能</div>
+        <div style="margin-bottom:10px;position:relative;">
+            <input type="text" id="upgradeCodeInput" placeholder="请输入授权码" style="width:100%;padding:8px 52px 8px 8px;border-radius:8px;border:1px solid var(--card-border,#3a4458);background:var(--card-bg,#151c28);color:#f0f4fc;font-size:13px;">
+            <button class="paste-btn" data-target="upgradeCodeInput" title="粘贴剪贴板内容" style="position:absolute;right:4px;top:3px;height:24px;line-height:24px;padding:0 10px;border-radius:6px;border:none;background:#567abd;color:white;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;">粘贴</button>
+        </div>
+        <div style="display:flex;gap:8px;">
+            <button id="upgradeSubmitBtn" style="flex:1;padding:8px;border-radius:8px;border:none;background:#567abd;color:white;font-size:13px;cursor:pointer;">提交授权</button>
+            <button id="upgradeTrialBtn" class="upgrade-trial-btn" style="padding:8px 12px;border-radius:8px;border:1px solid var(--card-border,#3a4458);background:transparent;color:#8a97ae;font-size:12px;cursor:pointer;">试用 Pro</button>
+            <button id="upgradeExportBtn" style="padding:8px 12px;border-radius:8px;border:1px solid var(--card-border,#3a4458);background:transparent;color:#8a97ae;font-size:12px;cursor:pointer;">导出授权信息</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="restartModal" style="display:none;">
+    <div class="modal-box">
+        <div class="modal-header">
+            <div class="modal-title" id="restartModalTitle">授权已更新</div>
+        </div>
+        <div style="margin-bottom:16px;font-size:13px;color:#c0c8d8;" id="restartModalMsg">授权信息已更新，需要重启应用以生效。</div>
+        <div style="display:flex;gap:8px;">
+            <button id="restartConfirmBtn" style="flex:1;padding:10px;border-radius:8px;border:none;background:#567abd;color:white;font-size:14px;cursor:pointer;">立即重启</button>
+        </div>
+    </div>
+</div>
+
+<script src="core.js"></script>
+    <script src="header-card.js"></script>
+    <script src="device-list.js"></script>
+    <script src="../shared/config-panel.js"></script>
+    <script src="../shared/success-container.js"></script>
+
+<script>
+    window.FEATURE_LEVEL = 'basic';
+    window.IS_PRO = false;
+    window.CONFIG = {
+        showConnectButton: true,
+        showPasswordField: true,
+        showUpgradeButton: true,
+        showLockButton: true,
+        ecgEnabled: true,
+        lanScanEnabled: false
+    };
+
+    function updateBodyDragRegion() {
+        var modals = document.querySelectorAll('.modal-overlay');
+        var anyOpen = false;
+        modals.forEach(function(m) {
+            if (m.style.display === 'flex') anyOpen = true;
+        });
+        document.body.style.webkitAppRegion = anyOpen ? 'no-drag' : 'drag';
+    }
+
+    window.showActivationModal = function(encId, title) {
+        var modal = document.getElementById('activationModal');
+        var titleEl = document.getElementById('activationModalEncTitle');
+        if (modal && titleEl) {
+            titleEl.textContent = '配置文件: ' + (title || encId);
+            modal.style.display = 'flex';
+            updateBodyDragRegion();
+            window.pendingActivation = { encId: encId, title: title };
+        }
+    };
+
+    async function updateWindowSize() {
+        const panel = document.getElementById('mainPanel');
+        if (panel) {
+            const height = panel.scrollHeight;
+            ipcRenderer.send('resize-window', { height: Math.round(height) });
+        }
+    }
+
+    document.addEventListener('click', function(e) {
+        var btn = e.target.closest('.paste-btn');
+        if (btn) {
+            var targetId = btn.dataset.target;
+            var input = document.getElementById(targetId);
+            if (input) {
+                navigator.clipboard.readText().then(function(text) {
+                    if (text) {
+                        input.value = text;
+                        input.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                }).catch(function() {
+                    input.focus();
+                    document.execCommand('paste');
+                });
+            }
+        }
+    });
+
+    (async function() {
+        await APP.loadHTMLComponents();
+        await APP.initApp();
+        localStorage.setItem('lastFeatureLevel', APP.currentFeatureLevel);
+
+        try {
+            var fpRes = await fetch('http://127.0.0.1:31416/api/fingerprint');
+            var fpData = await fpRes.json();
+            window.machineFingerprint = fpData.fingerprint || 'N/A';
+        } catch (e) {
+            window.machineFingerprint = 'N/A';
+        }
+
+        try {
+            var licRes = await fetch('http://127.0.0.1:31416/api/license/status');
+            var licData = await licRes.json();
+            APP.trialActive = licData.trialActive || false;
+            APP.trialRemainingDays = licData.remainingDays;
+        } catch (e) {}
+
+        var launchBtn = document.getElementById('launchBtn');
+        var stopBtn = document.getElementById('stopBtn');
+
+        var sosLink = document.querySelector('.footer-right a[href*="sos.xlpaul.top"]');
+        if (sosLink) {
+            sosLink.addEventListener('click', function(e) {
+                e.preventDefault();
+                ipcRenderer.send('open-fullscreen', 'https://sos.xlpaul.top');
+            });
+        }
+
+        if (launchBtn) {
+            launchBtn.addEventListener('click', function(e) {
+                if (APP.isRunning) {
+                    e.stopPropagation();
+                    if (typeof SuccessContainer !== 'undefined') SuccessContainer.toggle();
+                }
+            });
+        }
+
+        document.addEventListener('app-status-changed', function(e) {
+            if (!e.detail.isRunning) {
+                if (typeof SuccessContainer !== 'undefined') SuccessContainer.hide();
+            }
+        });
+
+        var activationModal = document.getElementById('activationModal');
+        var activationModalClose = document.getElementById('activationModalClose');
+        var activationSubmitBtn = document.getElementById('activationSubmitBtn');
+        var activationCodeInput = document.getElementById('activationCodeInput');
+        var activationExportBtn = document.getElementById('activationExportBtn');
+
+        if (activationModalClose) {
+            activationModalClose.addEventListener('click', function() {
+                activationModal.style.display = 'none';
+                updateBodyDragRegion();
+                window.pendingActivation = null;
+            });
+        }
+
+        if (activationExportBtn) {
+            activationExportBtn.addEventListener('click', async function() {
+                if (!window.pendingActivation) {
+                    alert('没有待激活的配置文件');
+                    return;
+                }
+                try {
+                    var response = await fetch('http://127.0.0.1:31416/api/enc/export-info', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            encId: window.pendingActivation.encId,
+                            title: window.pendingActivation.title || 'N/A'
+                        })
+                    });
+                    var data = await response.json();
+                    if (data.encrypted && data.info) {
+                        var savePath = await ipcRenderer.invoke('show-save-dialog', {
+                            title: '保存加密激活信息',
+                            defaultPath: 'activation_' + window.pendingActivation.encId + '.osc-act'
+                        });
+                        if (savePath) {
+                            require('fs').writeFileSync(savePath, data.info, 'utf8');
+                            alert('加密激活信息已保存');
+                        }
+                    } else {
+                        alert('导出失败: ' + (data.error || '未知错误'));
+                    }
+                } catch (e) {
+                    alert('导出失败: ' + e.message);
+                }
+            });
+        }
+
+        window.pendingActivation = null;
+
+        if (activationSubmitBtn) {
+            activationSubmitBtn.addEventListener('click', async function() {
+                var code = activationCodeInput.value.trim();
+                if (!code) {
+                    alert('请输入激活码');
+                    return;
+                }
+                if (!window.pendingActivation) {
+                    alert('没有待激活的配置文件');
+                    return;
+                }
+                try {
+                    var response = await fetch('http://127.0.0.1:31416/api/enc/activate', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            encId: window.pendingActivation.encId,
+                            code: code
+                        })
+                    });
+                    var data = await response.json();
+                    if (data.success) {
+                        if (activationModal) activationModal.style.display = 'none';
+                        updateBodyDragRegion();
+                        alert('激活成功！配置文件已解锁');
+                        window.location.reload();
+                    } else {
+                        alert('激活失败: ' + (data.error || '未知错误'));
+                    }
+                } catch (e) {
+                    alert('激活失败: ' + e.message);
+                }
+            });
+        }
+
+        var upgradeModal = document.getElementById('upgradeModal');
+        var upgradeModalClose = document.getElementById('upgradeModalClose');
+        var upgradeSubmitBtn = document.getElementById('upgradeSubmitBtn');
+        var upgradeCodeInput = document.getElementById('upgradeCodeInput');
+        var upgradeTrialBtn = document.getElementById('upgradeTrialBtn');
+        var upgradeExportBtn = document.getElementById('upgradeExportBtn');
+        var upgradeBtn = document.getElementById('upgradeBtn');
+
+        if (upgradeBtn) {
+            upgradeBtn.addEventListener('click', function() {
+                if (upgradeModal) upgradeModal.style.display = 'flex';
+                updateBodyDragRegion();
+            });
+        }
+
+        if (upgradeModalClose) {
+            upgradeModalClose.addEventListener('click', function() {
+                upgradeModal.style.display = 'none';
+                updateBodyDragRegion();
+            });
+        }
+
+        if (upgradeExportBtn) {
+            upgradeExportBtn.addEventListener('click', async function() {
+                try {
+                    var response = await fetch('http://127.0.0.1:31416/api/license/export');
+                    var data = await response.json();
+                    if (data.encrypted && data.info) {
+                        var savePath = await ipcRenderer.invoke('show-save-dialog', {
+                            title: '保存加密授权信息',
+                            defaultPath: 'license_info.osc-lic'
+                        });
+                        if (savePath) {
+                            require('fs').writeFileSync(savePath, data.info, 'utf8');
+                            alert('加密授权信息已保存');
+                        }
+                    } else {
+                        alert('导出失败: ' + (data.error || '未知错误'));
+                    }
+                } catch (e) {
+                    alert('导出失败: ' + e.message);
+                }
+            });
+        }
+
+        if (upgradeSubmitBtn) {
+            upgradeSubmitBtn.addEventListener('click', async function() {
+                var code = upgradeCodeInput.value.trim();
+                if (!code) {
+                    alert('请输入授权码');
+                    return;
+                }
+                try {
+                    var response = await fetch('http://127.0.0.1:31416/api/license/activate', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ code: code })
+                    });
+                    var data = await response.json();
+                    if (data.success) {
+                        if (upgradeModal) upgradeModal.style.display = 'none';
+                        updateBodyDragRegion();
+                        var restartModal = document.getElementById('restartModal');
+                        if (restartModal) {
+                            var title = document.getElementById('restartModalTitle');
+                            var msg = document.getElementById('restartModalMsg');
+                            if (title) title.textContent = '授权已更新';
+                            if (msg) msg.textContent = '授权信息已更新，需要重启应用以生效。';
+                            restartModal.style.display = 'flex';
+                            updateBodyDragRegion();
+                        }
+                    } else {
+                        alert('授权失败: ' + (data.error || '未知错误'));
+                    }
+                } catch (e) {
+                    alert('授权失败: ' + e.message);
+                }
+            });
+        }
+
+        if (upgradeTrialBtn) {
+            upgradeTrialBtn.addEventListener('click', async function() {
+                if (!confirm('确认开始试用 Pro 版吗？')) {
+                    return;
+                }
+                try {
+                    var response = await fetch('http://127.0.0.1:31416/api/trial/start', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' }
+                    });
+                    var data = await response.json();
+                    if (data.success) {
+                        if (upgradeModal) upgradeModal.style.display = 'none';
+                        updateBodyDragRegion();
+                        var restartModal = document.getElementById('restartModal');
+                        if (restartModal) {
+                            var title = document.getElementById('restartModalTitle');
+                            var msg = document.getElementById('restartModalMsg');
+                            if (title) title.textContent = '试用已激活';
+                            if (msg) msg.textContent = '试用版已成功激活，需要重启应用以生效。';
+                            restartModal.style.display = 'flex';
+                            updateBodyDragRegion();
+                        }
+                    } else {
+                        alert('试用激活失败: ' + (data.error || '未知错误'));
+                    }
+                } catch (e) {
+                    alert('试用激活失败: ' + e.message);
+                }
+            });
+        }
+
+        var restartConfirmBtn = document.getElementById('restartConfirmBtn');
+        if (restartConfirmBtn) {
+            restartConfirmBtn.addEventListener('click', function() {
+                ipcRenderer.send('restart-app');
+            });
+        }
+
+        var panel = document.getElementById('mainPanel');
+        if (panel) {
+            var observer = new ResizeObserver(function() { updateWindowSize(); });
+            observer.observe(panel);
+        }
+
+        document.addEventListener('contextmenu', function(e) {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.classList.contains('form-input')) {
+            } else {
+                e.preventDefault();
+            }
+        });
+    })();
+</script>
+</body>
+</html>

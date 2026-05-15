@@ -1,0 +1,88 @@
+<style>
+    .cards { display: grid; grid-template-columns: 0.75fr 0.5fr 0.75fr; gap: 10px; margin-bottom: 16px; }
+    .card { background: var(--card-bg, #151c28); border-radius: 19px; padding: 12px 10px; border: 1px solid var(--card-border, #2c3445); box-shadow: inset 0 1px 2px #0e121a; display: flex; flex-direction: column; }
+    .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; min-height: 23px; }
+    .card-label { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-muted, #8896ae); }
+    .card-value { font-size: 16px; font-weight: 600; line-height: 1.2; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; text-align: left; }
+    .card-sub { font-size: 11px; min-height: 23px; display: flex; align-items: center; overflow: hidden; margin-top: 6px; }
+    .card-right { text-align: right; }
+    .card-left { text-align: left; }
+    .logo-center { display: flex; justify-content: center; align-items: center; }
+    .logo-wrapper { width: 64px; height: 64px; position: relative; display: flex; align-items: center; justify-content: center; }
+    .core-logo { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; position: relative; z-index: 5; display: block; }
+    .fallback-icon { width: 38px; height: 38px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; }
+    .fallback-qlab5 { background: #6b4f8c; color: #e0d0f0; }
+
+    /* 光晕等保持不变 */
+    .glow-red { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 50%; pointer-events: none; z-index: 3; box-shadow: 0 0 18px 3px #ad0000, inset 0 0 9px 2px #c53b3b; opacity: 0.9; transition: opacity 0.6s ease; }
+    .glow-red.hide { opacity: 0; }
+    .glow-green { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 50%; pointer-events: none; z-index: 4; box-shadow: 0 0 0 0 #1d893b, inset 0 0 0 0 #1d893b; opacity: 0; transition: opacity 0.6s ease, box-shadow 0.6s ease; }
+    .glow-green.active { opacity: 1; animation: breathe 2.5s ease-in-out infinite; }
+    .glow-green.shrink { animation: none !important; box-shadow: 0 0 0 0 #1d893b, inset 0 0 0 0 #1d893b !important; opacity: 0 !important; }
+    .glow-pro { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 50%; pointer-events: none; z-index: 4; box-shadow: 0 0 0 0 #f9c406, inset 0 0 0 0 #f0c060; opacity: 0; transition: opacity 0.6s ease, box-shadow 0.6s ease; }
+    .glow-pro.active { opacity: 1; animation: breathe-pro 2.5s ease-in-out infinite; }
+    .glow-pro.shrink { animation: none !important; box-shadow: 0 0 0 0 #f0c060, inset 0 0 0 0 #f0c060 !important; opacity: 0 !important; }
+    @keyframes breathe { 0% { box-shadow: 0 0 6px 2px #1d893b, inset 0 0 3px 1px #1d893b; opacity: 0.8; } 50% { box-shadow: 0 0 20px 6px #1d893b, inset 0 0 10px 3px #1d893b; opacity: 1; } 100% { box-shadow: 0 0 6px 2px #1d893b, inset 0 0 3px 1px #1d893b; opacity: 0.8; } }
+    @keyframes breathe-pro { 0% { box-shadow: 0 0 8px 3px #f0c060, inset 0 0 5px 2px #f0c060; opacity: 0.9; } 50% { box-shadow: 0 0 24px 8px #f0c060, inset 0 0 12px 5px #f0c060; opacity: 1; } 100% { box-shadow: 0 0 8px 3px #f0c060, inset 0 0 5px 2px #f0c060; opacity: 0.9; } }
+
+    .glow-transition { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 50%; pointer-events: none; z-index: 10; box-shadow: 0 0 0 0 #1d893b, inset 0 0 0 0 #1d893b; opacity: 0; transform: scale(0); }
+    .glow-transition.expand { animation: radialExpand 0.6s ease-out forwards; }
+    .glow-transition-pro { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 50%; pointer-events: none; z-index: 10; box-shadow: 0 0 0 0 #f0c060, inset 0 0 0 0 #f0c060; opacity: 0; transform: scale(0); }
+    .glow-transition-pro.expand { animation: radialExpandPro 0.6s ease-out forwards; }
+    @keyframes radialExpand { 0% { box-shadow: 0 0 0 0 #1d893b, inset 0 0 0 0 #1d893b; opacity: 0.9; transform: scale(0); } 100% { box-shadow: 0 0 20px 6px #1d893b, inset 0 0 10px 3px #1d893b; opacity: 0.9; transform: scale(1); } }
+    @keyframes radialExpandPro { 0% { box-shadow: 0 0 0 0 #f0c060, inset 0 0 0 0 #f0c060; opacity: 0.9; transform: scale(0); } 100% { box-shadow: 0 0 20px 6px #f0c060, inset 0 0 10px 5px #f0c060; opacity: 0.9; transform: scale(1); } }
+
+    .spin { animation: spin 4s linear infinite; }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+
+    .badge { background: rgba(64,200,120,0.12); border-radius: 19px; padding: 4px 10px; font-size: 11px; color: #5fdc7c; display: inline-flex; align-items: center; gap: 5px; border: 1px solid rgba(95,220,124,0.15); max-width: 168px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .badge.red { background: rgba(245,95,95,0.12); color: #f55f5f; border-color: rgba(245,95,95,0.15); }
+    .badge.yellow { background: rgba(234,179,8,0.12); color: #eab308; border-color: rgba(234,179,8,0.15); }
+    .blink-red { animation: blinkWarning 1s infinite; color: #f55f5f !important; }
+    @keyframes blinkWarning { 0%,100%{opacity:1} 50%{opacity:0.3} }
+    
+    /* 徽章动画 */
+    @keyframes badgeSlideOut { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-20px); opacity: 0; } }
+    @keyframes badgeSlideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .badge.slide-out { animation: badgeSlideOut 0.08s ease-out forwards; }
+    .badge.slide-in { animation: badgeSlideIn 0.08s ease-out forwards; }
+
+    /* 翻牌动画样式 - 水平中间轴翻转 */
+    .flip-text {
+        display: inline-block;
+        transform-origin: center center;
+        transform: rotateX(0deg);
+        transition: transform 0.35s ease-out;
+        backface-visibility: hidden;
+    }
+    .flip-text.flipping {
+        transform: rotateX(180deg);
+        opacity: 0;
+        transition: transform 0.35s ease-out, opacity 0.175s ease-out;
+    }
+</style>
+
+<div class="cards">
+    <div class="card card-right">
+        <div class="card-header"><span class="card-label" id="card1Label">状态</span></div>
+        <div class="card-value" id="deviceCountDisplay">未连接</div>
+        <div class="card-sub" id="primaryDisplay"></div>
+    </div>
+    <div class="card logo-center" style="background:transparent; border:none; box-shadow:none; justify-content:center; padding:0;">
+        <div class="logo-wrapper" id="logoClickArea">
+            <img class="core-logo" id="logoImg" src="/img/SOS.png" alt="logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            <div class="fallback-icon fallback-qlab5" style="display:none; width:48px; height:48px;">S</div>
+            <div class="glow-red" id="glowRed"></div>
+            <div class="glow-green" id="glowGreen"></div>
+            <div class="glow-pro" id="glowPro" style="display:none;"></div>
+            <div class="glow-transition" id="glowTransition"></div>
+            <div class="glow-transition-pro" id="glowTransitionPro"></div>
+        </div>
+    </div>
+    <div class="card card-left">
+        <canvas id="ecgCanvas" class="ecg-background" style="position:absolute; top:0; left:0; width:100%; height:100%; opacity:0; transition:opacity 1.5s ease; pointer-events:none;"></canvas>
+        <div class="card-header"><span class="card-label">OSC 服务</span></div>
+        <div class="card-value" id="serviceStatus">已停止</div>
+        <div class="card-sub" id="configDisplay"></div>
+    </div>
+</div>

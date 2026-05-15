@@ -1,0 +1,45 @@
+# 依赖
+node_modules/
+
+# 构建产物
+native/build/
+dist/
+out/
+*.node
+!native/**/*.node
+
+# 密钥和敏感文件（绝不能提交！）
+*.pem
+!nas-signer/private_key.pem
+sign_pool/
+.internal_token
+*.key
+*.p12
+*.pfx
+
+# 临时文件
+*.tmp
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 环境配置
+.env
+.env.local
+.env.*.local
+
+# IDE
+.idea/
+.vscode/
+*.code-workspace
+.trae/skills/
+
+# 日志
+*.log
+npm-debug.log*
+
+# 授权备份（生成的激活码文件）
+授权/backup/

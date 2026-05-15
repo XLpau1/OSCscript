@@ -1,0 +1,67 @@
+<style>
+    .dynamic { background: var(--card-bg, #121822); border-radius: 22px; padding: 14px 13px; margin-bottom: 14px; border: 1px solid var(--card-border, #262f40); min-height: 152px; max-height: 1000px; overflow: hidden; transition: max-height 0.6s ease, margin-bottom 0.6s ease, padding 0.6s ease; }
+    .dynamic.hidden { max-height: 0; margin-bottom: 0; padding: 0; min-height: 0; }
+    .placeholder { text-align: center; color: #6c7a94; padding: 10px 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; }
+    .placeholder .icon { font-size: 24px; margin-bottom: 6px; }
+    .placeholder .main-text { font-size: 15px; font-weight: 500; color: var(--text-muted, #6c7a94); }
+    .placeholder .sub-text { font-size: 13px; color: var(--text-muted, #6c7a94); }
+
+    .device-header-row { display: flex; align-items: center; margin-bottom: 10px; padding: 0 5px; border-bottom: 1px solid var(--card-border, #3a4458); padding-bottom: 10px; }
+    .online-title { font-size: 14px; font-weight: 600; color: #ffffff; white-space: nowrap; }
+    .header-spacer { flex: 1; }
+    .col-auto-header { width: 60px; font-size: 11px; color: var(--text-muted, #b0bcd4); letter-spacing: 0.3px; text-align: center; white-space: nowrap; }
+    .col-search-header { width: 60px; display: flex; justify-content: center; align-items: center; }
+    .col-password-header { width: 42px; font-size: 11px; color: var(--text-muted, #b0bcd4); letter-spacing: 0.3px; text-align: center; white-space: nowrap; }
+    .scan-btn { background: transparent; border: none; border-radius: 19px; padding: 4px 6px; font-size: 11px; color: #4da3ff; cursor: pointer; min-width: 52px; height: 31px; white-space: nowrap; transition: all 0.1s; box-shadow: none; display: inline-flex; align-items: center; gap: 3px; }
+    .scan-btn:active { transform: scale(0.9); opacity: 0.7; }
+    .device-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 7px; }
+    .device-row { display: flex; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--card-border, #2a3345); gap: 5px; min-height: 48px; }
+    .device-radio { width: 22px; display: flex; justify-content: center; align-items: center; height: 100%; }
+    .device-radio input[type="radio"] { accent-color: #3d7cf4; width: 17px; height: 17px; }
+    .device-radio input[type="radio"]:disabled { opacity: 0.4; cursor: not-allowed; }
+    .device-left { display: flex; align-items: center; flex: 1; gap: 5px; max-width: calc(100% - 204px); }
+    .device-icon { width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; }
+    .device-icon img { width: 34px; height: 34px; object-fit: contain; }
+    .device-info { display: flex; flex-direction: column; overflow: hidden; justify-content: center; min-height: 40px; }
+    .workspace-row { display: flex; align-items: baseline; gap: 5px; }
+    .device-ws { font-size: 15px; font-weight: 600; color: #5e2a8c; background: linear-gradient(90deg, #5e2a8c 0%, #c99df2 35%, #5e2a8c 70%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 0 1px 2px rgba(0,0,0,0.4); letter-spacing: -0.2px; animation: scanLight 6s infinite linear; white-space: normal; word-wrap: break-word; min-width: 0; flex-shrink: 1; max-width: 100%; overflow: hidden; line-height: 1.2; }
+    @keyframes scanLight { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    .local-badge { font-size: 11px; color: #ffffff; font-weight: 400; white-space: nowrap; }
+    .device-ip-line { font-size: 11px; color: #ffffff; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .latency { font-size: 10px; }
+    .latency-green { color: #3eec6a; }
+    .latency-orange { color: #ff9500; }
+    .latency-red { color: #f55f5f; }
+    .latency-dc { color: #f55f5f; }
+
+    .device-auto { width: 60px; display: flex; justify-content: flex-end; align-items: center; position: relative; flex-shrink: 0; height: 100%; padding-right: 5px; }
+    .device-auto input[type="checkbox"] { accent-color: #3d7cf4; width: 17px; height: 17px; cursor: pointer; border-radius: 4px; }
+    .forced-check-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; pointer-events: none; color: rgba(95, 220, 124, 0.4); font-size: 17px; font-weight: bold; }
+    .forced-check-overlay::after { content: "✓"; }
+
+    .device-action { width: 60px; display: flex; justify-content: center; align-items: center; flex-shrink: 0; height: 100%; }
+    .action-btn { border: none; border-radius: 10px; padding: 6px 0; font-size: 11px; font-weight: 600; color: white; cursor: pointer; min-width: 52px; height: 31px; box-shadow: 0 2px 7px rgba(0,0,0,0.3); text-shadow: 0 1px 2px rgba(0,0,0,0.3); background: #3d7cf4; transition: all 0.1s ease; white-space: nowrap; }
+    .action-btn:active { transform: scale(0.95); filter: brightness(0.85); }
+    .action-btn.connected { background: #1d893b; }
+    .action-btn.retry { background: #e67e22; }
+    .action-btn.offline { background: #c53b3b; }
+    .action-btn.connecting { background: #d4a11e; position: relative; }
+    .action-btn.connecting .dots::after { content: ''; animation: dots 1.5s steps(4, end) infinite; }
+    @keyframes dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } 100% { content: ''; } }
+
+    .device-password { width: 42px; display: flex; justify-content: center; align-items: center; flex-shrink: 0; height: 100%; }
+    .device-password input { width: 100%; height: 31px; background: var(--card-bg, #0f151f); border: 1px solid var(--card-border, #354052); border-radius: 10px; padding: 0 4px; font-size: 10px; color: #f0f4fc; outline: none; font-family: monospace; text-align: center; }
+    .device-password input::placeholder { color: var(--text-muted, #6c7a94); font-style: italic; font-size: 9px; }
+    .footer-note { margin-top: 5px; text-align: right; font-size: 10px; font-style: italic; color: var(--text-muted, #8a97ae); }
+    .no-device-hint { text-align: center; color: var(--text-muted, #6c7a94); padding: 10px 0; height: 100%; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+    .blink-red { animation: blinkWarning 1s infinite; color: #f55f5f !important; }
+    @keyframes blinkWarning { 0%,100%{opacity:1} 50%{opacity:0.3} }
+</style>
+
+<div class="dynamic" id="dynamicArea">
+    <div class="placeholder" id="placeholderMsg">
+        <div class="icon">⚡</div>
+        <div class="main-text">OSC 服务未启动</div>
+        <div class="sub-text">选择配置文件并点击启动</div>
+    </div>
+</div>

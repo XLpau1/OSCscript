@@ -1,0 +1,11 @@
+{
+  "name": "osc-signer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "飞牛 NAS 离线签名服务",
+  "main": "signer.js",
+  "scripts": {
+    "start": "node signer.js"
+  },
+  "dependencies": {}
+}

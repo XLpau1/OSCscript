@@ -1,0 +1,25 @@
+{
+  "name": "oscscript",
+  "version": "2.0.0",
+  "description": "OSCscript Electron App",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:native": "cd native && node-gyp rebuild",
+    "prestart": "npm run build:native",
+    "build:jsc": "node scripts/build-jsc.js",
+    "build:obfuscate": "node scripts/obfuscate.js",
+    "build:dist": "npm run build:native && npm run build:obfuscate && electron-packager . OSCscript --platform=darwin --arch=arm64 --overwrite --extra-resource=native/build/Release/oscshield.node"
+  },
+  "devDependencies": {
+    "electron": "*",
+    "electron-packager": "^17.1.2"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "node-addon-api": "^8.7.0",
+    "node-machine-id": "^1.1.12",
+    "ws": "^8.20.0"
+  }
+}

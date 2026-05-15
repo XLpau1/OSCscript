@@ -1,0 +1,40 @@
+<style>
+    .config-panel { background: var(--config-bg, #1a212e); border-radius: 22px; padding: 14px 12px; margin-bottom: 14px; border: 1px solid var(--card-border, #2a3345); max-height: 600px; overflow: hidden; transition: max-height 0.6s ease, margin-bottom 0.6s ease, padding 0.6s ease, border-width 0.6s ease; }
+    .config-panel.hidden { max-height: 0; margin-bottom: 0; padding: 0; border-width: 0; }
+    .row { display: flex; align-items: center; margin-bottom: 10px; gap: 10px; }
+    .row-label { width: 72px; text-align: right; font-size: 11px; color: var(--text-muted, #8a97ae); }
+    .select-wrap { flex: 1; }
+    .select-wrap select { width: 100%; background: var(--card-bg, #0f151f); border: 1px solid var(--card-border, #354052); border-radius: 16px; padding: 10px 13px; font-size: 11px; color: #f0f4fc; outline: none; appearance: none; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a97ae' stroke-width='2'><polyline points='6 9 12 15 18 9'/></svg>"); background-repeat: no-repeat; background-position: right 13px center; background-size: 12px; }
+    .dual-section { max-height: 0; opacity: 0; overflow: hidden; transition: max-height 0.25s, opacity 0.2s; }
+    .dual-section.visible { max-height: 77px; opacity: 1; margin-top: 10px; }
+    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+    /* 弹窗背景跟随卡片背景 */
+    .modal-box { background: var(--card-bg, #1e2636); border-radius: 24px; padding: 24px 26px; width: 360px; border: 1px solid var(--card-border, #3a4458); box-shadow: 0 24px 36px rgba(0,0,0,0.5); }
+    .modal-box h3 { font-size: 16px; font-weight: 600; margin-bottom: 19px; color: #f0f4fc; }
+    /* 输入框背景跟随配置面板背景 */
+    .modal-box input { width: 100%; background: var(--config-bg, #0f151f); border: 1px solid var(--card-border, #354052); border-radius: 14px; padding: 12px 14px; font-size: 12px; color: #f0f4fc; outline: none; margin-bottom: 14px; }
+    .modal-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+    .modal-btn { border: none; border-radius: 29px; padding: 10px 19px; font-size: 12px; font-weight: 600; cursor: pointer; background: #386fd6; color: white; transition: 0.15s; }
+    .modal-btn.cancel { background: transparent; border: 1px solid #6c7a94; color: var(--text-muted, #b0bcd4); }
+    .modal-btn.delete { background: transparent; border: 1px solid #c53b3b; color: #f55f5f; }
+    .modal-btn:hover { filter: brightness(1.1); }
+</style>
+
+<div class="config-panel">
+    <div style="display:flex; justify-content:flex-end; align-items:center; margin-bottom:10px; gap:12px;">
+        <label style="display:flex; align-items:center; gap:6px; font-size:11px; color: var(--text-muted, #8a97ae);" id="webAuthLabel">
+            <input type="checkbox" id="authCheck"> 访问密码
+        </label>
+        <button class="config-settings-btn" id="configSettingsBtn" title="配置管理" style="background:transparent;border:none;color:var(--text-muted,#8a97ae);font-size:16px;cursor:pointer;padding:4px;border-radius:8px;transition:0.15s;">⚙️</button>
+    </div>
+    <div class="row">
+        <span class="row-label">选择配置</span>
+        <div class="select-wrap"><select id="configSelect"></select></div>
+    </div>
+    <div class="dual-section pro-only" id="dualSection">
+        <div class="row">
+            <span class="row-label">副配置</span>
+            <div class="select-wrap"><select id="secondConfigSelect"></select></div>
+        </div>
+    </div>
+</div>
